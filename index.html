@@ -1145,7 +1145,20 @@ function monthSheet(){
   sheet('Monatsrapport','<div class="fields"><div class="fld"><label for="rp-u">Für</label><select id="rp-u">'+opts+'</select></div><div class="fld"><label for="rp-m">Monat</label><input id="rp-m" type="month" value="'+esc(RPT.ym)+'"></div></div>'+
     '<h3 class="rp-h3">Stunden im '+esc(monthLabel(RPT.ym))+'</h3>'+tbl(mine,rep.length?'Meine Liegenschaften':'')+tbl(rep,'Vertretung Geschäftspartner')+
     '<p class="hint">'+(n===1?'Im PDF steht 1 Eintrag':'Im PDF stehen '+n+' Einträge')+'. Aufgaben und Schäden zählen nur, wenn «Stunden im Rapport zählen» auf Ja steht.</p>'+
-    '<div class="actions" style="margin-top:10px"><button class="btn primary" data-act="rp-make"'+(n?'':' disabled')+'>PDF erstellen</button>'+(rep.length?'<button class="btn" data-act="hand-make">Übergabe-Bericht Vertretung</button>':'')+'</div>');
+    '<div class="actions" style="margin-top:10px"><button class="btn primary" data-act="rp-make"'+(n?'':' disabled')+'>PDF erstellen</button>'+(rep.length?'<button class="btn" data-act="hand-make">Übergabe-Bericht Vertretung</button><button class="btn" data-act="hrs-all">Alle Stunden Vertretung (PDF)</button>':'')+'</div>');
+}
+function allRepHoursHtml(){
+  var us=repUnits(), months={};
+  us.forEach(function(u){ S.entries.forEach(function(e){ if(e.unit===u.id&&hourCounts(e)&&((Number(e.hours)||0)>0||(Number(e.material)||0)>0)){ var ym=String(hourDate(e)).slice(0,7); (months[ym]=months[ym]||[]).push(e); } }); });
+  var h=rpHead('Stundenrapport Vertretung – alle Monate','Erstellt am '+fmtDate(ymd())+' · flims finest GmbH'), keys=Object.keys(months).sort(), gh=0, gm=0;
+  if(!keys.length) return h+'<p class="rp-sub">Keine Einträge mit Stunden oder Material.</p>';
+  keys.forEach(function(ym){
+    var sh=0, sm=0, list=months[ym].sort(function(a,b){ return String(hourDate(a)).localeCompare(String(hourDate(b))); });
+    h+='<section class="rp-unit"><h2>'+esc(monthLabel(ym))+'</h2><table class="rp-t"><thead><tr><th>Datum</th><th>Liegenschaft</th><th>Tätigkeit</th><th class="n">Std.</th><th class="n">Material CHF</th></tr></thead><tbody>';
+    list.forEach(function(e){ var u=unitById(e.unit), hv=Number(e.hours)||0, mv=Number(e.material)||0; sh+=hv; sm+=mv; h+='<tr><td>'+esc(fmtDate(hourDate(e)))+'</td><td>'+esc(u?u.name:'')+'</td><td>'+esc(e.title||'')+'</td><td class="n">'+(hv?hrs(hv):'')+'</td><td class="n">'+(mv?chf(mv):'')+'</td></tr>'; });
+    h+='</tbody><tfoot><tr><td colspan="3">Total '+esc(monthLabel(ym))+'</td><td class="n">'+hrs(sh)+'</td><td class="n">'+(sm?chf(sm):'')+'</td></tr></tfoot></table></section>'; gh+=sh; gm+=sm;
+  });
+  return h+'<p class="rp-total">Gesamt: <b>'+hrs(gh)+' Std.</b>'+(gm?' · Material CHF '+chf(gm):'')+'</p>';
 }
 function handoverHtml(){
   var h=rpHead('Übergabe-Bericht Vertretung','Stand '+fmtDate(ymd())+' · flims finest GmbH'), us=repUnits();
@@ -2011,6 +2024,7 @@ document.addEventListener('click',function(ev){
   else if(a==='ufilter'){ S.uf=id||''; render(); }
   else if(a==='map-mode'){ S.mapMode=id==='rep'?'rep':'own'; S.mapSel=null; S.placing=null; S.mv=null; render(); }
   else if(a==='hand-make') printHtml(handoverHtml());
+  else if(a==='hrs-all') printHtml(allRepHoursHtml());
   else if(a==='report-pdf') printReport();
   else if(a==='month-open'){ RPT.sel=(id&&unitById(id))?id:'mine'; monthSheet(); }
   else if(a==='rp-make') printHtml(monthReportHtml(RPT.sel,RPT.ym));
