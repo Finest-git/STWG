@@ -2025,7 +2025,7 @@ document.addEventListener('click',function(ev){
   else if(a==='sat-big'){ S.mapBig=!S.mapBig; S.mv=null; SATV.imgId=null; render(); }
   else if(a==='spruch'){ newSpruch(); render(); }
   else if(a==='fun-toggle'){ try{ localStorage.setItem('stwg-fun',funOn()?'0':'1'); }catch(e){} render(); }
-  else if(a==='clean-done'){ var cu=unitById(id); if(cu){ if(cleanWeek(cu)){ if(confirm('Reinigung bei «'+cu.name+'» ('+cleanDay(cu)+') zurücknehmen?')){ saveDoc('units',cu.id,Object.assign({},cu,{clean:cu.cleanPrev||''})); toast('Reinigung zurückgenommen.'); } } else { saveDoc('units',cu.id,Object.assign({},cu,{cleanPrev:cu.clean||'',clean:ymd()})); toast('Reinigung erledigt: '+cu.name); } } }
+  else if(a==='clean-done'){ var cu=unitById(id); if(cu){ if(cleanWeek(cu)){ if(confirm('Reinigung bei «'+cu.name+'» ('+cleanDay(cu)+') zurücknehmen?')){ saveDoc('units',cu.id,Object.assign({},cu,{clean:'',cleanPrev:''})); toast('Reinigung zurückgenommen.'); } } else { saveDoc('units',cu.id,Object.assign({},cu,{cleanPrev:cu.clean||'',clean:ymd()})); toast('Reinigung erledigt: '+cu.name); } } }
   else if(a==='rep-hide'){ if(confirm('Vertretung ausblenden?\n\nDie Liegenschaften deines Partners verschwinden aus der App. Nichts wird gelöscht, und sie bleiben in der Sicherung. Du kannst sie jederzeit wieder anzeigen.\n\nHast du die Stunden-PDFs gespeichert?')){ try{ localStorage.setItem('stwg-hiderep','1'); }catch(e){} S.uf=''; S.mapMode='own'; syncVis(); render(); toast('Vertretung ausgeblendet.'); } }
   else if(a==='rep-show'){ try{ localStorage.removeItem('stwg-hiderep'); }catch(e){} syncVis(); render(); toast('Vertretung wieder angezeigt.'); }
   else if(a==='ufilter'){ S.uf=id||''; render(); }
