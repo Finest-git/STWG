@@ -128,9 +128,9 @@ button{-webkit-tap-highlight-color:transparent}
 .ud{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 1px;vertical-align:baseline}
 .ucp{display:flex;flex-wrap:wrap;gap:10px}.uc input{position:absolute;opacity:0}.uc span{display:block;width:36px;height:36px;border-radius:50%;border:3px solid transparent;box-shadow:0 0 0 1px #0004}.uc input:checked+span{border-color:#fff;box-shadow:0 0 0 3px #111,0 0 0 1px #0004}
 .lgd{color:var(--muted);font-size:12.5px;margin:4px 2px 12px}
-.unit{position:relative}.unit .uhead,.unit .counts{padding-right:92px}
-.clb{position:absolute;right:16px;top:50%;transform:translateY(-50%);width:76px;min-height:76px;border-radius:16px;border:2px dashed var(--line2,#999);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;font-style:normal;padding:4px 2px;line-height:1.15}
-.clb b{font-size:22px;font-weight:800}.clb i{font-style:normal;font-size:11.5px;font-weight:800}.clb em{font-style:normal;font-size:11px;font-weight:600;color:var(--muted)}
+.unit{position:relative}.unit .uhead,.unit .counts{padding-right:70px}
+.clb{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:54px;min-height:54px;border-radius:12px;border:2px dashed var(--line2,#999);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;font-style:normal;padding:4px 2px;line-height:1.15}
+.clb b{font-size:16px;font-weight:800}.clb i{font-style:normal;font-size:9.5px;font-weight:800}.clb em{font-style:normal;font-size:9px;font-weight:600;color:var(--muted)}
 .clb.ok{border:2px solid #3f9f4a;background:rgba(63,159,74,.18);color:#3f9f4a}.clb.ok em{color:inherit}
 
 .vtag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:#6b4e00;background:#f2c14e;border-radius:6px;padding:1px 6px;vertical-align:middle;margin-left:4px}
@@ -560,12 +560,12 @@ async function saveDoc(col,id,data){
   try{ await idbTx(col,'readwrite',function(st){ st.put(o); }); }
   catch(e){ toast('Speichern fehlgeschlagen: Speicher des Geräts voll?'); return; }
   if(i>=0) arr[i]=o; else arr.push(o);
-  S[col]=arr.slice(); render();
+  syncVis(); render();
 }
 async function delDoc(col,id){
   try{ await idbTx(col,'readwrite',function(st){ st.delete(id); }); }catch(e){ toast('Löschen fehlgeschlagen.'); return; }
   local[col]=local[col].filter(function(x){ return x.id!==id; });
-  S[col]=local[col].slice(); render();
+  syncVis(); render();
 }
 function photoSrc(id){ id=String(id); if(id==='builtin') return 'karte.jpg'; return id.indexOf('data:')===0 ? id : (URLS[id]||''); }
 function newId(){ return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
@@ -650,7 +650,7 @@ async function importBackup(file){
       tx.onerror=function(){ rej(tx.error); };
     });
     Object.keys(URLS).forEach(function(k){ URL.revokeObjectURL(URLS[k]); }); URLS={};
-    await loadAll(); S.units=local.units.slice(); S.entries=local.entries.slice(); S.settings=local.settings.slice();
+    await loadAll(); syncVis();
     try{ localStorage.setItem(LASTBK, String(Date.now())); }catch(e){}
     toast('Sicherung eingespielt: '+n+'.'); render();
   }catch(e){ toast(e&&e.message==='format'?'Das ist keine Sicherung dieser App.':'Einspielen fehlgeschlagen: '+(e&&e.message||e)); }
@@ -1092,6 +1092,9 @@ function sortedUnits(){ return S.units.slice().sort(function(a,b){ return String
 function cleanWeek(u){ if(!u||!u.clean) return false; var p=u.clean.split('-').map(Number), d=new Date(p[0],p[1]-1,p[2]), t=new Date(); t.setHours(0,0,0,0); var mo=new Date(t); mo.setDate(t.getDate()-((t.getDay()+6)%7)); return d>=mo; }
 function cleanDay(u){ var p=u.clean.split('-').map(Number), d=new Date(p[0],p[1]-1,p[2]); return ['So','Mo','Di','Mi','Do','Fr','Sa'][d.getDay()]+' '+z2(p[2])+'.'+z2(p[1])+'.'; }
 function cleanBtn(u){ var ok=cleanWeek(u); return '<span class="clb'+(ok?' ok':'')+'" role="button" tabindex="0" data-act="clean-done" data-id="'+esc(u.id)+'" aria-label="Reinigung erledigt"><b>'+(ok?'\u2713':'\u2728')+'</b><i>'+(u.clean?(ok?'Gereinigt':'zuletzt'):'Reinigung')+'</i>'+(u.clean?'<em>'+cleanDay(u)+'</em>':'')+'</span>'; }
+function repHidden(){ try{ return localStorage.getItem('stwg-hiderep')==='1'; }catch(e){ return false; } }
+function syncVis(){ var hid={}; if(repHidden()) local.units.forEach(function(u){ if(isRep(u)) hid[u.id]=1; }); S.units=local.units.filter(function(u){ return !hid[u.id]; }); S.entries=local.entries.filter(function(e){ return !hid[e.unit]; }); S.settings=local.settings.slice(); }
+function repHiddenCount(){ return repHidden()?local.units.filter(isRep).length:0; }
 function isRep(u){ return !!u && u.vertr==='Ja'; }
 function repUnits(){ return sortedUnits().filter(isRep); }
 function mineUnits(){ return sortedUnits().filter(function(u){ return !isRep(u); }); }
@@ -1390,9 +1393,11 @@ function todayView(){
   return h;
 }
 function unitsView(){
-  var h='<header class="top"><div><h1>Liegenschaften</h1><p class="sub">'+S.units.length+(S.units.length===1?' STWG':' STWGs')+'</p></div><button class="btn primary" data-act="new-unit">+ Neue STWG</button></header>'+modeNote();
+  var h='<header class="top"><div><h1>Liegenschaften</h1><p class="sub">'+S.units.length+(S.units.length===1?' STWG':' STWGs')+'</p></div><button class="btn primary" data-act="new-unit">+ Neue STWG</button></header>'+modeNote()+(repHiddenCount()?'<div class="mapnote"><span class="hint">Vertretung ist ausgeblendet ('+repHiddenCount()+(repHiddenCount()===1?' Liegenschaft':' Liegenschaften')+').</span><button class="btn small" data-act="rep-show">Wieder anzeigen</button></div>':'');
+  if(S.uf==='rep'&&!S.units.some(isRep)) S.uf='';
   if(!S.units.length) return h+'<div class="empty"><p>Noch keine Liegenschaft erfasst.</p><div class="actions"><button class="btn primary" data-act="new-unit">Erste STWG anlegen</button><button class="btn" data-act="load-example">Beispiel ansehen</button></div></div>';
   if(S.units.some(isRep)) h+='<div class="ufl">'+[['','Alle'],['mine','Meine'],['rep','Vertretung']].map(function(f){ return '<button class="ufb'+((S.uf||'')===f[0]?' on':'')+'" data-act="ufilter" data-id="'+f[0]+'">'+f[1]+'</button>'; }).join('')+'</div>';
+  if(S.units.some(isRep)) h+='<div class="mapnote"><span class="hint">Vertretung zu Ende?</span><button class="btn small" data-act="rep-hide">Vertretung ausblenden</button></div>';
   h+='<p class="lgd">Linker Rand = Farbe der Liegenschaft · rechter Rand = Dringlichkeit (rot überfällig, gelb diese Woche, rosa Schaden, grün im Griff)</p><div class="units">';
   S.units.slice().sort(function(a,b){ return String(a.name).localeCompare(String(b.name),'de'); }).filter(function(u){ return !S.uf||(S.uf==='rep'?isRep(u):!isRep(u)); }).forEach(function(u){
     var due=dueItems(u.id), late=due.filter(function(x){ return x.n<0; }).length, wk=due.filter(function(x){ return x.n>=0&&x.n<=7; }).length, dm=openDamages(u.id).length;
@@ -2020,7 +2025,9 @@ document.addEventListener('click',function(ev){
   else if(a==='sat-big'){ S.mapBig=!S.mapBig; S.mv=null; SATV.imgId=null; render(); }
   else if(a==='spruch'){ newSpruch(); render(); }
   else if(a==='fun-toggle'){ try{ localStorage.setItem('stwg-fun',funOn()?'0':'1'); }catch(e){} render(); }
-  else if(a==='clean-done'){ var cu=unitById(id); if(cu){ if(cleanWeek(cu)&&cu.clean===ymd()){ saveDoc('units',cu.id,Object.assign({},cu,{clean:cu.cleanPrev||''})); toast('Reinigung zurückgenommen.'); } else { saveDoc('units',cu.id,Object.assign({},cu,{cleanPrev:cu.clean||'',clean:ymd()})); toast('Reinigung erledigt: '+cu.name); } } }
+  else if(a==='clean-done'){ var cu=unitById(id); if(cu){ if(cleanWeek(cu)){ if(confirm('Reinigung bei «'+cu.name+'» ('+cleanDay(cu)+') zurücknehmen?')){ saveDoc('units',cu.id,Object.assign({},cu,{clean:cu.cleanPrev||''})); toast('Reinigung zurückgenommen.'); } } else { saveDoc('units',cu.id,Object.assign({},cu,{cleanPrev:cu.clean||'',clean:ymd()})); toast('Reinigung erledigt: '+cu.name); } } }
+  else if(a==='rep-hide'){ if(confirm('Vertretung ausblenden?\n\nDie Liegenschaften deines Partners verschwinden aus der App. Nichts wird gelöscht, und sie bleiben in der Sicherung. Du kannst sie jederzeit wieder anzeigen.\n\nHast du die Stunden-PDFs gespeichert?')){ try{ localStorage.setItem('stwg-hiderep','1'); }catch(e){} S.uf=''; S.mapMode='own'; syncVis(); render(); toast('Vertretung ausgeblendet.'); } }
+  else if(a==='rep-show'){ try{ localStorage.removeItem('stwg-hiderep'); }catch(e){} syncVis(); render(); toast('Vertretung wieder angezeigt.'); }
   else if(a==='ufilter'){ S.uf=id||''; render(); }
   else if(a==='map-mode'){ S.mapMode=id==='rep'?'rep':'own'; S.mapSel=null; S.placing=null; S.mv=null; render(); }
   else if(a==='hand-make') printHtml(handoverHtml());
@@ -2123,7 +2130,7 @@ async function init(){
   render();
   try{
     IDB=await idbOpen(); await loadAll();
-    S.units=local.units.slice(); S.entries=local.entries.slice(); S.settings=local.settings.slice(); S.mode='local';
+    syncVis(); S.mode='local';
     if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(function(){});
   }catch(e){ S.err='Speicher des Browsers nicht verfügbar (privater Modus?)'; }
   try{ await mapMigrate(); }catch(e){}
