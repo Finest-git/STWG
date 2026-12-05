@@ -345,7 +345,7 @@ details.ivs{border:1px solid var(--line);border-radius:12px;padding:8px 12px}det
 'use strict';
 
 /* Versionsnummer: bei jedem Hochladen um 1 erhöhen, dann siehst du unten in der App, ob das Update angekommen ist. */
-var APPV='37';
+var APPV='38';
 
 /* ---------- Hilfsfunktionen ---------- */
 var $ = function(s, r){ return (r||document).querySelector(s); };
@@ -1921,13 +1921,13 @@ function sheet(title,inner){
   m.innerHTML='<div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><header><div class="hd"><h2>'+esc(title)+'</h2></div><button class="btn small ghost" data-act="m-close">Schliessen</button></header>'+inner+'</div>';
   m.hidden=false;
 }
-var QUICK=['damage','task','log','expense','meter','appointment','contact'];
+var QUICK=['damage','task','log','expense','invoice','meter','appointment','contact'];
 function openQuick(){
   sheet('Was möchtest du erfassen?','<div class="qgrid">'+QUICK.map(function(k){ return '<button class="qbtn" data-act="quick-k" data-k="'+k+'">'+kindTile(k)+KINDS[k].one+'</button>'; }).join('')+'</div>');
 }
 function quickKind(k){
   var uid = (S.nav==='units' && S.unitId && unitById(S.unitId)) ? S.unitId : (S.units.length===1 ? S.units[0].id : '');
-  if(uid){ openEntryForm(null,k,{unit:uid}); return; }
+  if(uid){ if(k==='invoice') openInvoice(null,uid); else openEntryForm(null,k,{unit:uid}); return; }
   sheet('Für welche Liegenschaft?','<div class="qgrid" style="grid-template-columns:1fr">'+S.units.slice().sort(function(a,b){ return String(a.name).localeCompare(String(b.name),'de'); }).map(function(u){
     return '<button class="qbtn" data-act="quick-u" data-k="'+k+'" data-id="'+esc(u.id)+'">'+kindTile('unit')+esc(u.name)+'</button>'; }).join('')+'</div>');
 }
@@ -2452,7 +2452,7 @@ document.addEventListener('click',function(ev){
   else if(a==='share-dmg'){ var de=entryById(id); if(de) shareDamage(de); }
   else if(a==='quick') openQuick();
   else if(a==='quick-k') quickKind(k);
-  else if(a==='quick-u') openEntryForm(null,k,{unit:id});
+  else if(a==='quick-u'){ if(k==='invoice') openInvoice(null,id); else openEntryForm(null,k,{unit:id}); }
   else if(a==='tpl-open') openTemplates();
   else if(a==='tpl-add') addTemplates();
   else if(a==='map-pin'){ if(!S.placing && unitById(id)){ S.mapSel=null; S.nav='units'; S.unitId=id; S.sec=null; S.house=''; S.showDone=false; render(); window.scrollTo(0,0); } }
