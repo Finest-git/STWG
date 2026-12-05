@@ -278,6 +278,8 @@ button{-webkit-tap-highlight-color:transparent}
 #annot .sw{width:36px;height:36px;border-radius:50%;border:3px solid #3a4455;cursor:pointer;padding:0}
 #annot .sw.on{border-color:#fff}
 #annot .sep{width:1px;height:26px;background:#3a4455;margin:0 4px}
+#toast:not([hidden]){display:flex;align-items:center;gap:12px;width:max-content}
+#toast .tundo{flex:none;min-height:36px;padding:0 12px;border-radius:9px;border:1.5px solid currentColor;background:none;color:inherit;font-weight:800;font-size:14px;cursor:pointer}
 #toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--surface);box-shadow:var(--shadow-l);padding:10px 16px;border-radius:12px;z-index:60;max-width:calc(100vw - 32px);font-size:14.5px;font-weight:600}
 /* Satellitenkarte */
 .satbox{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
@@ -331,6 +333,9 @@ button{-webkit-tap-highlight-color:transparent}
 (function(){
 'use strict';
 
+/* Versionsnummer: bei jedem Hochladen um 1 erhöhen, dann siehst du unten in der App, ob das Update angekommen ist. */
+var APPV='31';
+
 /* ---------- Hilfsfunktionen ---------- */
 var $ = function(s, r){ return (r||document).querySelector(s); };
 var esc = function(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); };
@@ -339,7 +344,6 @@ function ymd(d){ d=d||new Date(); return d.getFullYear()+'-'+z2(d.getMonth()+1)+
 function dayDiff(s){ var p=s.split('-').map(Number); var a=new Date(p[0],p[1]-1,p[2]); var t=new Date(); t.setHours(0,0,0,0); return Math.round((a-t)/864e5); }
 function fmtDate(s){ if(!s) return ''; var p=s.split('-'); return p[2]+'.'+p[1]+'.'+p[0]; }
 function money(n){ return 'CHF '+Number(n).toLocaleString('de-CH'); }
-function newId(){ return 'i'+Math.random().toString(36).slice(2,10)+Date.now().toString(36); }
 function addDays(n){ var d=new Date(); d.setDate(d.getDate()+n); return ymd(d); }
 function rel(n, kind){
   if(n===0) return 'heute';
@@ -348,9 +352,11 @@ function rel(n, kind){
   if(kind==='appointment') return 'vorbei';
   return (-n)+(n===-1?' Tag':' Tage')+' überfällig';
 }
-function toast(msg){
-  var t=$('#toast'); t.textContent=msg; t.hidden=false; clearTimeout(toast._t);
-  toast._t=setTimeout(function(){ t.hidden=true; }, 3800);
+function toast(msg,undo){
+  var t=$('#toast'); clearTimeout(toast._t); toast._u=undo||null;
+  t.innerHTML='<span>'+esc(msg)+'</span>'+(undo?'<button class="tundo" data-act="undo">Rückgängig</button>':'');
+  t.hidden=false;
+  toast._t=setTimeout(function(){ t.hidden=true; toast._u=null; }, undo?7000:3800);
 }
 
 /* ---------- Eintragsarten ---------- */
@@ -530,10 +536,9 @@ function isOpen(e){
 function eDate(e){ var K=KINDS[e.kind]; return (K && K.date && e[K.date])||''; }
 
 /* ---------- Zustand und Speicher ---------- */
-var S={units:[],entries:[],ready:false,slow:false,mode:'local',unitId:null,settings:[],nav:'today',sec:null,q:'',house:'',showDone:false,err:null,view:'',cal:{y:new Date().getFullYear(),m:new Date().getMonth(),sel:ymd(),unit:''}};
-var db=null, assets={};
+var S={units:[],entries:[],ready:false,unitId:null,settings:[],nav:'today',sec:null,q:'',house:'',showDone:false,err:null,view:'',cal:{y:new Date().getFullYear(),m:new Date().getMonth(),sel:ymd(),unit:''}};
 var local={units:[],entries:[],settings:[]};
-var IDB=null, URLS={};
+var IDB=null, URLS={}, BLOBS={};
 var LASTBK='stwg-last-backup';
 function idbOpen(){ return new Promise(function(res,rej){
   var r=indexedDB.open('stwg-verwaltung',1);
@@ -549,7 +554,7 @@ async function loadAll(){
   var cols=['units','entries','settings'];
   for(var i=0;i<cols.length;i++) local[cols[i]]=await idbAll(cols[i]);
   var ph=await idbAll('photos');
-  ph.forEach(function(p){ URLS[p.id]=URL.createObjectURL(p.blob); });
+  ph.forEach(function(p){ BLOBS[p.id]=p.blob; URLS[p.id]=URL.createObjectURL(p.blob); });
 }
 function unitById(id){ for(var i=0;i<S.units.length;i++) if(S.units[i].id===id) return S.units[i]; return null; }
 function entryById(id){ for(var i=0;i<S.entries.length;i++) if(S.entries[i].id===id) return S.entries[i]; return null; }
@@ -567,28 +572,37 @@ async function delDoc(col,id){
   local[col]=local[col].filter(function(x){ return x.id!==id; });
   syncVis(); render();
 }
-function photoSrc(id){ id=String(id); if(id==='builtin') return 'karte.jpg'; return id.indexOf('data:')===0 ? id : (URLS[id]||''); }
+function photoSrc(id){ id=String(id); if(id==='builtin') return 'karte.webp'; return id.indexOf('data:')===0 ? id : (URLS[id]||''); }
 function newId(){ return 'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
 async function putPhoto(blob){
   var id=newId();
   await idbTx('photos','readwrite',function(st){ st.put({id:id,blob:blob}); });
-  URLS[id]=URL.createObjectURL(blob); return id;
+  BLOBS[id]=blob; URLS[id]=URL.createObjectURL(blob); return id;
 }
 async function dropPhoto(id){
   id=String(id); if(id.indexOf('data:')===0) return;
   try{ await idbTx('photos','readwrite',function(st){ st.delete(id); }); }catch(e){}
   if(URLS[id]){ URL.revokeObjectURL(URLS[id]); delete URLS[id]; }
+  delete BLOBS[id];
 }
 
 /* ---------- Sicherung ---------- */
 function blobToDataUrl(b){ return new Promise(function(res,rej){ var fr=new FileReader(); fr.onload=function(){ res(fr.result); }; fr.onerror=rej; fr.readAsDataURL(b); }); }
 async function dataUrlToBlob(u){ var i=u.indexOf(','), m=/^data:([^;,]*)/.exec(u), bin=atob(u.slice(i+1)), a=new Uint8Array(bin.length); for(var k=0;k<bin.length;k++) a[k]=bin.charCodeAt(k); return new Blob([a],{type:(m&&m[1])||'image/jpeg'}); }
+async function backupBlob(){
+  var ph=await idbAll('photos'), out=[];
+  for(var i=0;i<ph.length;i++) out.push({id:ph[i].id,data:await blobToDataUrl(ph[i].blob)});
+  var j=JSON.stringify({app:'stwg-verwaltung',version:1,exported:new Date().toISOString(),units:local.units,entries:local.entries,settings:local.settings,photos:out});
+  return new Blob([j],{type:'application/json'});
+}
+function downloadBlob(blob,fname){
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a'); a.href=url; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); },60000);
+}
 async function exportBackup(mode){
   try{
-    var ph=await idbAll('photos'), out=[];
-    for(var i=0;i<ph.length;i++) out.push({id:ph[i].id,data:await blobToDataUrl(ph[i].blob)});
-    var j=JSON.stringify({app:'stwg-verwaltung',version:1,exported:new Date().toISOString(),units:local.units,entries:local.entries,settings:local.settings,photos:out});
-    var blob=new Blob([j],{type:'application/json'}), fname='stwg-sicherung-'+ymd()+'.json', done=false;
+    var blob=await backupBlob(), fname='stwg-sicherung-'+ymd()+'.json', done=false;
     if(mode!=='file' && navigator.share && navigator.canShare && blob.size<20*1048576){
       try{
         var cands=[[fname,'application/json'],[fname,'text/plain'],[fname.replace(/\.json$/,'.txt'),'text/plain']];
@@ -604,9 +618,7 @@ async function exportBackup(mode){
       }
     }
     if(!done){
-      var url=URL.createObjectURL(blob);
-      var a=document.createElement('a'); a.href=url; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(function(){ URL.revokeObjectURL(url); },4000);
+      downloadBlob(blob,fname);
       done=true; toast(mode==='file'?'Sicherung gespeichert (Ordner Downloads).':'Teilen nicht möglich, Sicherung als Datei gespeichert (Ordner Downloads).');
     }else toast('Sicherung geteilt. Hast du sie gesendet oder gespeichert?');
     try{ localStorage.setItem(LASTBK, String(Date.now())); }catch(e){}
@@ -638,7 +650,13 @@ async function importBackup(file){
     }
     if(!j||j.app!=='stwg-verwaltung'||!j.units||!j.entries) throw new Error('format');
     var n=j.units.length+' STWG, '+j.entries.length+' Einträge, '+(j.photos||[]).length+' Fotos';
-    if(S.units.length||S.entries.length){ if(!window.confirm('Sicherung einspielen ('+n+')? Die jetzt gespeicherten Daten auf diesem Gerät werden dabei ersetzt.')) return; }
+    if(local.units.length||local.entries.length){
+      var pre='stwg-vor-einspielen-'+ymd()+'-'+z2(new Date().getHours())+z2(new Date().getMinutes())+'.json';
+      if(!window.confirm('Sicherung einspielen ('+n+')? Die jetzt gespeicherten Daten auf diesem Gerät werden dabei ersetzt.\n\nZur Sicherheit wird der aktuelle Stand vorher als Datei gespeichert:\n'+pre)) return;
+      try{ downloadBlob(await backupBlob(),pre); }
+      catch(be){ toast('Der aktuelle Stand konnte nicht gesichert werden. Einspielen abgebrochen.'); return; }
+      toast('Aktueller Stand gesichert ('+pre+').');
+    }
     var cols=['units','entries','settings','photos'];
     await new Promise(function(res,rej){ var tx=IDB.transaction(cols,'readwrite'); cols.forEach(function(c){ tx.objectStore(c).clear(); });
       (j.units||[]).forEach(function(x){ tx.objectStore('units').put(x); });
@@ -649,7 +667,7 @@ async function importBackup(file){
       }).catch(rej);
       tx.onerror=function(){ rej(tx.error); };
     });
-    Object.keys(URLS).forEach(function(k){ URL.revokeObjectURL(URLS[k]); }); URLS={};
+    Object.keys(URLS).forEach(function(k){ URL.revokeObjectURL(URLS[k]); }); URLS={}; BLOBS={};
     await loadAll(); syncVis();
     try{ localStorage.setItem(LASTBK, String(Date.now())); }catch(e){}
     toast('Sicherung eingespielt: '+n+'.'); render();
@@ -807,14 +825,13 @@ function satZoomBtn(f){ var el=SATV.root; if(!el||!SATV.nw) return; satZoomAt(el
 async function mapFile(file){
   toast('Bild wird verarbeitet …');
   try{
-    var blob=await shrink(file, assets?2800:1800, assets?0.86:0.78), id=await putPhoto(blob), old=mapImgId();
+    var blob=await shrink(file, 2800, 0.86), id=await putPhoto(blob), old=mapImgId();
     await saveDoc('settings',mapDoc(),{img:id,updated:Date.now()});
     if(old && old!==id) dropPhoto(old);
     S.mv=null; toast('Kartenbild gespeichert. Jetzt Liegenschaften platzieren.'); render();
   }catch(e){ toast('Das Bild konnte nicht gespeichert werden.'); }
 }
 document.addEventListener('change',function(ev){ var t=ev.target; if(t && t.id==='mapfile' && t.files && t.files[0]){ mapFile(t.files[0]); t.value=''; } });
-async function locate(){ return false; }
 
 /* ---------- Auswertungen ---------- */
 function hrs(n){ return Number(n||0).toLocaleString('de-CH',{maximumFractionDigits:2}); }
@@ -854,7 +871,7 @@ function render(){
   var app=$('#app'), nav=$('#nav');
   if(!S.ready){
     nav.hidden=true;
-    app.innerHTML='<div class="brand"><img src="logo.png" alt="flims finest">flims finest</div><p class="sub">'+(S.slow?'Die Daten sind noch nicht erreichbar. Bitte kurz warten oder neu laden.':'Daten werden geladen …')+'</p>';
+    app.innerHTML='<div class="brand"><img src="logo.png" alt="flims finest">flims finest</div><p class="sub">'+'Daten werden geladen …'+'</p>';
     return;
   }
   var foc=document.activeElement && document.activeElement.id==='q';
@@ -891,7 +908,7 @@ function reportHtml(){
         var rows=[], sigs=[]; if(e.house){ var hn=houseOf(u,e.house); if(hn) rows.push(['Haus',hn]); }
         KINDS[k].fields.forEach(function(f){ if(f.k==='title'||f.k==='rep'||(f.k==='hours'&&e.rep==='Nein')||(f.k==='wdate'&&e.rep==='Nein')) return; var v=e[f.k]; if(f.t==='sign'){ if(v) sigs.push(v); return; } if(v===undefined||v===null||v==='') return; if(f.t==='date') v=fmtDate(v); rows.push([f.l,String(v)]); });
         if(rows.length) h+='<table>'+rows.map(function(r){ return '<tr><td>'+esc(r[0])+'</td><td>'+esc(r[1])+'</td></tr>'; }).join('')+'</table>';
-        if(sigs.length) h+='<div class="rp-sig">Unterschrift: <img src="'+sigs[0]+'" alt=""></div>'; if(e.photos&&e.photos.length) h+='<div class="rp-ph">'+e.photos.slice(0,4).map(function(p){ return '<img src="'+photoSrc(p.o)+'" alt="">'; }).join('')+'</div>';
+        if(sigs.length) h+='<div class="rp-sig">Unterschrift: <img src="'+esc(sigs[0])+'" alt=""></div>'; if(e.photos&&e.photos.length) h+='<div class="rp-ph">'+e.photos.slice(0,4).map(function(p){ return '<img src="'+esc(photoSrc(p.o))+'" alt="">'; }).join('')+'</div>';
         h+='</div>';
       });
     }); });
@@ -1244,7 +1261,7 @@ async function rdListSave(){
 }
 
 /* ---------- Schadenmeldung / Schlüssel-Quittung ---------- */
-function photoStrip(e){ return (e.photos&&e.photos.length)?'<div class="rp-ph">'+e.photos.slice(0,6).map(function(p){ return '<img src="'+photoSrc(p.o)+'" alt="">'; }).join('')+'</div>':''; }
+function photoStrip(e){ return (e.photos&&e.photos.length)?'<div class="rp-ph">'+e.photos.slice(0,6).map(function(p){ return '<img src="'+esc(photoSrc(p.o))+'" alt="">'; }).join('')+'</div>':''; }
 function damagePdf(e){
   var u=unitById(e.unit)||{}, hn=e.house?houseOf(u,e.house):'';
   return rpHead('Schadenmeldung',(u.name||'')+(u.addr?', '+u.addr:'')+(u.ort?', '+u.ort:''))+
@@ -1259,7 +1276,7 @@ function keyPdf(e){
     rpRows([['Liegenschaft',u.name],['Schlüssel / Bezeichnung',e.title],['Schlüssel-Nr.',e.nr],['Anzahl',e.count],['Ausgegeben an',e.holder],['Ausgegeben am',e.date?fmtDate(e.date):''],['Status',e.status]])+
     (e.notes?'<p class="rp-pre">'+esc(e.notes)+'</p>':'')+
     '<p style="margin-top:16px">Der Empfänger bestätigt den Erhalt der oben aufgeführten Schlüssel. Verlust ist umgehend zu melden.</p>'+
-    '<div class="rp-sigbox"><div class="rp-sigl">'+(e.sig?'<img src="'+e.sig+'" alt="">':'')+'</div><span>Unterschrift Empfänger</span></div>'+
+    '<div class="rp-sigbox"><div class="rp-sigl">'+(e.sig?'<img src="'+esc(e.sig)+'" alt="">':'')+'</div><span>Unterschrift Empfänger</span></div>'+
     '<p class="rp-sub" style="margin-top:18px">Erstellt am '+esc(fmtDate(ymd()))+' · flims finest GmbH</p>';
 }
 
@@ -1331,7 +1348,7 @@ function backupFooter(){
   var last=0; try{ last=+localStorage.getItem(LASTBK)||0; }catch(e){}
   var t=last?new Date(last).toLocaleDateString('de-CH')+' '+new Date(last).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'}):'noch nie';
   return '<p class="hint" style="text-align:center;font-size:12.5px;margin:22px 0 8px">Daten nur auf diesem Gerät · letzte Sicherung: '+t+'<br>'+
-   '<button class="linkbtn" data-act="backup-file">Als Datei</button> · <button class="linkbtn" data-act="backup-load">Laden</button> · <button class="linkbtn" data-act="report-pdf">Als PDF</button> · <button class="linkbtn" data-act="month-open">Monatsrapport</button> · <button class="linkbtn" data-act="done-open">Erledigt</button> · <button class="linkbtn" data-act="backup-ics">Freitags-Erinnerung (Kalender)</button> · <button class="linkbtn" data-act="fun-toggle">Sprüche '+(funOn()?'aus':'an')+'</button></p>';
+   '<button class="linkbtn" data-act="backup-file">Als Datei</button> · <button class="linkbtn" data-act="backup-load">Laden</button> · <button class="linkbtn" data-act="report-pdf">Als PDF</button> · <button class="linkbtn" data-act="month-open">Monatsrapport</button> · <button class="linkbtn" data-act="done-open">Erledigt</button> · <button class="linkbtn" data-act="backup-ics">Freitags-Erinnerung (Kalender)</button> · <button class="linkbtn" data-act="fun-toggle">Sprüche '+(funOn()?'aus':'an')+'</button><br><span style="opacity:.7">Version '+APPV+'</span></p>';
 }
 function icsReminder(){
   var d=new Date(); d.setHours(16,0,0,0); while(d.getDay()!==5||d<=new Date()) d.setDate(d.getDate()+1);
@@ -1673,7 +1690,7 @@ async function addTemplates(){
     closeForm(false); toast(ids.length+(ids.length===1?' Arbeit':' Arbeiten')+' hinzugefügt.'); render();
   }catch(e){ if(b){ b.disabled=false; b.textContent='Ausgewählte hinzufügen'; } toast('Speichern fehlgeschlagen.'); }
 }
-function damageText(e){
+function damageText(e,withFiles){
   var u=unitById(e.unit), L=['Schadenmeldung',''];
   L.push('Liegenschaft: '+(u?u.name+(u.addr?', '+u.addr:''):''));
   var hn=e.house?houseOf(u,e.house):''; if(hn) L.push('Haus: '+hn);
@@ -1685,14 +1702,32 @@ function damageText(e){
   if(e.firm) L.push('Beauftragte Firma: '+e.firm);
   if(e.cost!==''&&e.cost!=null) L.push('Geschätzte Kosten: '+money(e.cost));
   if(e.notes) L.push('','Beschreibung:',e.notes);
-  var n=(e.photos||[]).length; if(n) L.push('',n+(n===1?' Foto vorhanden':' Fotos vorhanden')+' (sende ich separat).');
+  var n=(e.photos||[]).length; if(n) L.push('',withFiles?(n===1?'Foto im Anhang.':n+' Fotos im Anhang.'):(n+(n===1?' Foto vorhanden':' Fotos vorhanden')+' (sende ich separat).'));
   return L.join('\n');
 }
 function copyText(v,okMsg){
   var fail=function(){ toast('Kopieren nicht möglich. Text lange antippen.'); };
   try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(function(){ toast(okMsg||'Kopiert.'); },fail); else fail(); }catch(x){ fail(); }
 }
+function photoBlob(id){
+  id=String(id||''); if(BLOBS[id]) return BLOBS[id];
+  if(id.indexOf('data:')===0){ var i=id.indexOf(','), m=/^data:([^;,]*)/.exec(id), bin=atob(id.slice(i+1)), a=new Uint8Array(bin.length); for(var k=0;k<bin.length;k++) a[k]=bin.charCodeAt(k); return new Blob([a],{type:(m&&m[1])||'image/jpeg'}); }
+  return null;
+}
+function damageFiles(e){
+  var out=[];
+  (e.photos||[]).slice(0,10).forEach(function(p,i){ var b=photoBlob(p.e||p.o); if(b) out.push(new File([b],'schaden-'+(i+1)+'.jpg',{type:b.type||'image/jpeg'})); });
+  return out;
+}
 function shareDamage(e){
+  var files=[]; try{ files=damageFiles(e); }catch(x){ files=[]; }
+  if(files.length && navigator.share && navigator.canShare && navigator.canShare({files:files})){
+    navigator.share({title:'Schadenmeldung',text:damageText(e,true),files:files}).catch(function(err){ if(!err||err.name!=='AbortError'){ toast('Fotos konnten nicht mitgeschickt werden. Nur Text wird geteilt.'); shareDamageText(e); } });
+    return;
+  }
+  shareDamageText(e);
+}
+function shareDamageText(e){
   var txt=damageText(e), show=function(){ sheet('Schadenmeldung','<p class="hint" style="margin-top:-8px">Text markieren, kopieren und in E-Mail oder Chat einfügen.</p><div class="fld"><textarea readonly style="min-height:260px" aria-label="Meldungstext">'+esc(txt)+'</textarea></div>'); };
   var cp=function(){ try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function(){ toast('Meldung kopiert. Jetzt in E-Mail oder Chat einfügen.'); },show); else show(); }catch(x){ show(); } };
   if(navigator.share){ navigator.share({title:'Schadenmeldung',text:txt}).catch(function(err){ if(!err||err.name!=='AbortError') cp(); }); }
@@ -1783,7 +1818,7 @@ async function addPhotos(files){
   if(!M) return;
   for(var i=0;i<files.length;i++){
     try{
-      var blob=await shrink(files[i], assets?1600:900, assets?0.85:0.6);
+      var blob=await shrink(files[i], 1600, 0.85);
       var id=await putPhoto(blob);
       if(!M) return;
       M.photos.push({o:id,e:null}); M.created.push(id); renderPhotos();
@@ -1997,15 +2032,21 @@ function closeLayer(id){ var n=$(id); n.hidden=true; n.innerHTML=''; }
 function toggleEntry(id){
   var e=entryById(id); if(!e) return;
   var body=Object.assign({},e,{updated:Date.now()}); delete body.id;
+  var prev=Object.assign({},e); delete prev.id;
+  var msg='';
   if(e.kind==='task' && STEP[e.repeat] && e.status!=='Erledigt'){
     body.lastDone=ymd(); body.due=nextAfterToday(e.due,e.repeat); body.status='Offen';
-    toast('Erledigt. Nächstes Mal am '+fmtDate(body.due)+'.');
+    msg='Erledigt. Nächstes Mal am '+fmtDate(body.due)+'.';
   }else if(e.kind==='task'){
-    body.status = e.status==='Erledigt'?'Offen':'Erledigt'; if(body.status==='Erledigt'){ body.lastDone=ymd(); toast(funOn()?pick(DONEL):'Erledigt.'); }
+    body.status = e.status==='Erledigt'?'Offen':'Erledigt'; if(body.status==='Erledigt'){ body.lastDone=ymd(); msg=funOn()?pick(DONEL):'Erledigt.'; } else msg='Wieder offen.';
   }else{
-    body.status = e.status==='Behoben'?'Gemeldet':'Behoben'; if(body.status==='Behoben') toast(funOn()?'Behoben. '+pick(['Dicht ist dicht.','Das sitzt wieder.','Wieder alles im Lot.']):'Als behoben markiert.');
+    body.status = e.status==='Behoben'?'Gemeldet':'Behoben'; msg=body.status==='Behoben'?(funOn()?'Behoben. '+pick(['Dicht ist dicht.','Das sitzt wieder.','Wieder alles im Lot.']):'Als behoben markiert.'):'Wieder offen.';
   }
+  toast(msg,undoTo(id,prev));
   saveDoc('entries',id,body).catch(function(){ toast('Speichern fehlgeschlagen.'); });
+}
+function undoTo(id,prev){
+  return function(){ saveDoc('entries',id,prev).then(function(){ toast('Rückgängig gemacht.'); }).catch(function(){ toast('Rückgängig fehlgeschlagen.'); }); };
 }
 document.addEventListener('click',function(ev){
   var el=ev.target.closest('[data-act]'); if(!el) return;
@@ -2054,12 +2095,14 @@ document.addEventListener('click',function(ev){
   else if(a==='ics-entry') exportEntryIcs(id);
   else if(a==='edit-entry' || a==='open-entry' || a==='cal-item'){ var e=entryById(id); if(e && KINDS[e.kind]) openEntryForm(e); }
   else if(a==='toggle') toggleEntry(id);
+  else if(a==='undo'){ var uf=toast._u; toast._u=null; clearTimeout(toast._t); $('#toast').hidden=true; if(uf) uf(); }
   else if(a==='serviced'){
     if(!el.classList.contains('armed')){ el.classList.add('armed'); el.textContent='Heute erledigt? Nochmals tippen'; return; }
     var as=entryById(id); if(!as) return;
     var ab=Object.assign({},as,{last:ymd(),updated:Date.now()}); delete ab.id;
+    var aprev=Object.assign({},as); delete aprev.id;
     if(STEP[as.interval]) ab.next=stepDate(ymd(),as.interval);
-    saveDoc('entries',id,ab).then(function(){ toast(ab.next&&STEP[as.interval]?'Wartung eingetragen. Nächste am '+fmtDate(ab.next)+'.':'Wartung eingetragen.'); }).catch(function(){ toast('Speichern fehlgeschlagen.'); });
+    saveDoc('entries',id,ab).then(function(){ toast(ab.next&&STEP[as.interval]?'Wartung eingetragen. Nächste am '+fmtDate(ab.next)+'.':'Wartung eingetragen.',undoTo(id,aprev)); }).catch(function(){ toast('Speichern fehlgeschlagen.'); });
   }
   else if(a==='share-dmg'){ var de=entryById(id); if(de) shareDamage(de); }
   else if(a==='quick') openQuick();
@@ -2130,7 +2173,7 @@ async function init(){
   render();
   try{
     IDB=await idbOpen(); await loadAll();
-    syncVis(); S.mode='local';
+    syncVis();
     if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(function(){});
   }catch(e){ S.err='Speicher des Browsers nicht verfügbar (privater Modus?)'; }
   try{ await mapMigrate(); }catch(e){}
