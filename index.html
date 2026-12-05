@@ -251,6 +251,7 @@ button{-webkit-tap-highlight-color:transparent}
 .hint{font-size:13.5px;color:var(--muted)}
 .qgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .qbtn{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);font-weight:700;font-size:15px;text-align:left;cursor:pointer;min-height:62px;min-width:0;overflow-wrap:anywhere}
+.qrep{display:block;font-size:12.5px;font-weight:600;color:var(--muted)}
 .qbtn:hover{background:var(--surface2);border-color:var(--line2)}
 .tpls{display:flex;flex-direction:column}
 .tpl{display:flex;gap:12px;align-items:center;padding:8px 2px;border-top:1px solid var(--line);min-height:54px;cursor:pointer}
@@ -1929,7 +1930,7 @@ function quickKind(k){
   var uid = (S.nav==='units' && S.unitId && unitById(S.unitId)) ? S.unitId : (S.units.length===1 ? S.units[0].id : '');
   if(uid){ if(k==='invoice') openInvoice(null,uid); else openEntryForm(null,k,{unit:uid}); return; }
   sheet('Für welche Liegenschaft?','<div class="qgrid" style="grid-template-columns:1fr">'+S.units.slice().sort(function(a,b){ return String(a.name).localeCompare(String(b.name),'de'); }).map(function(u){
-    return '<button class="qbtn" data-act="quick-u" data-k="'+k+'" data-id="'+esc(u.id)+'">'+crest(u,40)+esc(u.name)+'</button>'; }).join('')+'</div>');
+    return '<button class="qbtn" data-act="quick-u" data-k="'+k+'" data-id="'+esc(u.id)+'">'+crest(u,40)+'<span>'+esc(u.name)+(isRep(u)?'<small class="qrep">Vertretung</small>':'')+'</span></button>'; }).join('')+'</div>');
 }
 function openTemplates(){
   var u=unitById(S.unitId); if(!u) return;
