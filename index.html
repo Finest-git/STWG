@@ -345,7 +345,7 @@ details.ivs{border:1px solid var(--line);border-radius:12px;padding:8px 12px}det
 'use strict';
 
 /* Versionsnummer: bei jedem Hochladen um 1 erhöhen, dann siehst du unten in der App, ob das Update angekommen ist. */
-var APPV='38';
+var APPV='39';
 
 /* ---------- Hilfsfunktionen ---------- */
 var $ = function(s, r){ return (r||document).querySelector(s); };
@@ -1929,7 +1929,7 @@ function quickKind(k){
   var uid = (S.nav==='units' && S.unitId && unitById(S.unitId)) ? S.unitId : (S.units.length===1 ? S.units[0].id : '');
   if(uid){ if(k==='invoice') openInvoice(null,uid); else openEntryForm(null,k,{unit:uid}); return; }
   sheet('Für welche Liegenschaft?','<div class="qgrid" style="grid-template-columns:1fr">'+S.units.slice().sort(function(a,b){ return String(a.name).localeCompare(String(b.name),'de'); }).map(function(u){
-    return '<button class="qbtn" data-act="quick-u" data-k="'+k+'" data-id="'+esc(u.id)+'">'+kindTile('unit')+esc(u.name)+'</button>'; }).join('')+'</div>');
+    return '<button class="qbtn" data-act="quick-u" data-k="'+k+'" data-id="'+esc(u.id)+'">'+crest(u,40)+esc(u.name)+'</button>'; }).join('')+'</div>');
 }
 function openTemplates(){
   var u=unitById(S.unitId); if(!u) return;
