@@ -278,6 +278,7 @@ button{-webkit-tap-highlight-color:transparent}
 #annot .sw{width:36px;height:36px;border-radius:50%;border:3px solid #3a4455;cursor:pointer;padding:0}
 #annot .sw.on{border-color:#fff}
 #annot .sep{width:1px;height:26px;background:#3a4455;margin:0 4px}
+.fld.ocr input{border-color:var(--warn);background:var(--warn-bg)}.ocrst{margin-top:10px}
 #toast:not([hidden]){display:flex;align-items:center;gap:12px;width:max-content}
 #toast .tundo{flex:none;min-height:36px;padding:0 12px;border-radius:9px;border:1.5px solid currentColor;background:none;color:inherit;font-weight:800;font-size:14px;cursor:pointer}
 #toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--surface);box-shadow:var(--shadow-l);padding:10px 16px;border-radius:12px;z-index:60;max-width:calc(100vw - 32px);font-size:14.5px;font-weight:600}
@@ -334,7 +335,7 @@ button{-webkit-tap-highlight-color:transparent}
 'use strict';
 
 /* Versionsnummer: bei jedem Hochladen um 1 erhöhen, dann siehst du unten in der App, ob das Update angekommen ist. */
-var APPV='32';
+var APPV='33';
 
 /* ---------- Hilfsfunktionen ---------- */
 var $ = function(s, r){ return (r||document).querySelector(s); };
@@ -987,7 +988,7 @@ function quickPhoto(kind){
     try{
       var blob=await shrink(f,1600,0.85), id=await putPhoto(blob);
       openEntryForm(null,kind,{});
-      if(M){ M.photos.push({o:id,e:null}); M.created.push(id); renderPhotos(); }
+      if(M){ M.photos.push({o:id,e:null}); M.created.push(id); renderPhotos(); if(kind==='expense') ocrReceipt(true); }
     }catch(e){ toast('Foto konnte nicht gelesen werden.'); }
   };
   i.click();
@@ -1766,7 +1767,8 @@ function renderPhotos(){
   var h='<h3>Fotos</h3><div class="pgrid">'+M.photos.map(function(p,i){
     return '<button class="ph" data-act="photo-open" data-i="'+i+'" aria-label="Foto '+(i+1)+' öffnen"><img alt="" src="'+esc(photoSrc(p.e||p.o))+'">'+(p.e?'<em>bearbeitet</em>':'')+'</button>';
   }).join('')+'</div>'+
-  '<div class="actions"><button class="btn" data-act="cam">Foto aufnehmen</button><button class="btn" data-act="gal">Aus Galerie wählen</button></div>'+
+  '<div class="actions"><button class="btn" data-act="cam">Foto aufnehmen</button><button class="btn" data-act="gal">Aus Galerie wählen</button>'+((M.cfg.kind==='expense'&&M.photos.length)?'<button class="btn" data-act="ocr">Betrag vom Foto lesen</button>':'')+'</div>'+
+  (M.cfg.kind==='expense'?'<p class="note ocrst" id="ocrst" hidden></p>':'')+
   '<p class="hint" style="margin-top:8px">Tippe auf ein Foto, um es zu bearbeiten: einkreisen, Pfeile setzen, Text schreiben. Das Original bleibt erhalten.</p>';
   box.innerHTML=h;
 }
@@ -1942,6 +1944,74 @@ function openEntryForm(e,kind,opts){
     delLabel:'Eintrag löschen'});
 }
 
+/* ---------- Quittung lesen (Texterkennung auf dem Gerät, Tesseract) ---------- */
+/* Die Dateien liegen im Ordner ocr/ (ca. 5 MB) und werden erst bei der ersten Benutzung geladen,
+   danach funktioniert das Lesen auch ohne Empfang. Der Betrag ist immer nur ein Vorschlag. */
+var OCR={worker:null,loading:null,busy:false,timer:0};
+function loadScript(src){ return new Promise(function(res,rej){ var sc=document.createElement('script'); sc.src=src; sc.onload=res; sc.onerror=function(){ rej(new Error('script')); }; document.head.appendChild(sc); }); }
+function ocrWorker(){
+  if(OCR.worker) return Promise.resolve(OCR.worker);
+  if(OCR.loading) return OCR.loading;
+  OCR.loading=(window.Tesseract?Promise.resolve():loadScript('ocr/tesseract.min.js')).then(function(){
+    return Tesseract.createWorker('deu',1,{workerPath:'ocr/worker.min.js',corePath:'ocr/',langPath:'ocr/',workerBlobURL:false,gzip:true});
+  }).then(function(w){ OCR.worker=w; OCR.loading=null; return w; }, function(e){ OCR.loading=null; throw e; });
+  return OCR.loading;
+}
+function ocrIdle(){ clearTimeout(OCR.timer); OCR.timer=setTimeout(function(){ if(OCR.worker&&!OCR.busy){ OCR.worker.terminate(); OCR.worker=null; } },120000); }
+/* Kontrast erhöhen und in Graustufen umwandeln: Kassenzettel werden so besser gelesen */
+function ocrPrep(blob){
+  return new Promise(function(res){
+    var url=URL.createObjectURL(blob), img=new Image();
+    img.onload=function(){
+      var w=img.naturalWidth, h=img.naturalHeight, sc=Math.min(1,2200/Math.max(w,h)); w=Math.round(w*sc); h=Math.round(h*sc);
+      var c=document.createElement('canvas'); c.width=w; c.height=h; var x=c.getContext('2d'); x.drawImage(img,0,0,w,h); URL.revokeObjectURL(url);
+      var d=x.getImageData(0,0,w,h), a=d.data;
+      for(var i=0;i<a.length;i+=4){ var g=0.299*a[i]+0.587*a[i+1]+0.114*a[i+2]; g=(g-128)*1.5+140; g=g<0?0:g>255?255:g; a[i]=a[i+1]=a[i+2]=g; }
+      x.putImageData(d,0,0); c.toBlob(function(b){ res(b||blob); },'image/png');
+    };
+    img.onerror=function(){ URL.revokeObjectURL(url); res(blob); };
+    img.src=url;
+  });
+}
+/* Betrag, Datum und Geschäft aus dem erkannten Text herausziehen */
+function receiptParse(text){
+  var lines=String(text||'').split(/\n/).map(function(l){ return l.replace(/\s+/g,' ').trim(); }).filter(Boolean);
+  var AM=/(\d{1,3}(?:['’ ]\d{3})*|\d+)\s?[.,]\s?(\d{2}|-{1,2})(?![\d])/g;
+  function amounts(l){ var out=[], m; AM.lastIndex=0; while((m=AM.exec(l))){ var v=parseFloat(m[1].replace(/['’ ]/g,'')+'.'+(/\d/.test(m[2])?m[2]:'00')); if(v>0&&v<100000) out.push(v); } return out; }
+  var BAD=/(r[üu]ckgeld|retour|bar\b|gegeben|erhalten|mwst|mwst\.|mehrwert|ust\b|steuer|rabatt|punkte|cumulus|supercard|zwischen)/i;
+  var TOP=/(total|summe|gesamt|zu bezahlen|zahlbetrag|endbetrag|betrag chf|chf total|to pay|zu zahlen)/i;
+  var best=null, how='';
+  for(var i=0;i<lines.length;i++){ var l=lines[i]; if(BAD.test(l)||!TOP.test(l)) continue; var a=amounts(l); if(!a.length&&lines[i+1]) a=amounts(lines[i+1]); if(a.length){ var v=Math.max.apply(null,a); if(best===null||v>best){ best=v; how='total'; } } }
+  if(best===null){ lines.forEach(function(l){ if(BAD.test(l)) return; amounts(l).forEach(function(v){ if(best===null||v>best){ best=v; how='max'; } }); }); }
+  var date='', dm=String(text).match(/\b(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4}|\d{2})\b/);
+  if(dm){ var y=+dm[3]; if(y<100) y+=2000; var mo=+dm[2], dd=+dm[1]; if(y>=2000&&y<=2100&&mo>=1&&mo<=12&&dd>=1&&dd<=31){ var ds=y+'-'+z2(mo)+'-'+z2(dd); if(ds<=addDays(1)) date=ds; } }
+  var firm='';
+  for(var j=0;j<Math.min(lines.length,4);j++){ var t=lines[j].replace(/[^A-Za-zÄÖÜäöüéèàç&.\- ]/g,'').trim(); if(t.length>=3 && /[A-Za-zÄÖÜäöü]{3}/.test(t) && !TOP.test(t)){ firm=t.slice(0,40); break; } }
+  return {amount:best, how:how, date:date, firm:firm};
+}
+async function ocrReceipt(auto){
+  if(!M || M.cfg.kind!=='expense') return;
+  var p=M.photos[M.photos.length-1]; if(!p){ if(!auto) toast('Zuerst die Quittung fotografieren.'); return; }
+  var blob=photoBlob(p.o); if(!blob) return;
+  if(OCR.busy) return; OCR.busy=true;
+  var st=$('#ocrst'); var say=function(t){ var e=$('#ocrst'); if(e){ e.hidden=!t; e.textContent=t; } };
+  say(OCR.worker?'Quittung wird gelesen …':'Texterkennung wird geladen … (beim ersten Mal ca. 5 MB)');
+  try{
+    var w=await ocrWorker(); say('Quittung wird gelesen …');
+    var r=await w.recognize(await ocrPrep(blob));
+    var f=receiptParse(r&&r.data&&r.data.text);
+    if(!M || M.cfg.kind!=='expense'){ OCR.busy=false; ocrIdle(); return; }
+    var got=[];
+    var am=$('#f_amount'); if(am && f.amount!=null && (!auto || !am.value)){ am.value=f.amount.toFixed(2); var wa=am.closest('.fld'); if(wa) wa.classList.add('ocr'); got.push('Betrag CHF '+chf(f.amount)); }
+    var dt=$('#f_date'); if(dt && f.date && f.date!==dt.value && (!auto || dt.value===ymd())){ dt.value=f.date; got.push('Datum '+fmtDate(f.date)); }
+    var fm=$('#f_firm'); if(fm && f.firm && !fm.value){ fm.value=f.firm; got.push('Geschäft'); }
+    say(got.length?'Vom Foto gelesen: '+got.join(', ')+'. Bitte prüfen!':'Kein Betrag erkannt. Bitte von Hand eintragen (Tipp: Foto gerade und nah aufnehmen).');
+  }catch(e){
+    say(navigator.onLine===false&&!OCR.worker?'Die Texterkennung braucht beim ersten Mal Internet. Danach geht sie auch ohne Empfang.':'Die Quittung konnte nicht gelesen werden. Bitte Betrag von Hand eintragen.');
+  }
+  OCR.busy=false; ocrIdle();
+}
+
 /* ---------- Fotos ---------- */
 function shrink(file,max,q){
   return new Promise(function(res,rej){
@@ -1967,6 +2037,7 @@ async function addPhotos(files){
       M.photos.push({o:id,e:null}); M.created.push(id); renderPhotos();
     }catch(e){ toast('Ein Foto konnte nicht gespeichert werden.'); }
   }
+  if(M && M.cfg.kind==='expense' && files.length){ var am=$('#f_amount'); if(am && !am.value) ocrReceipt(true); }
 }
 function openPhoto(i, showOrig){
   var p=M.photos[i]; if(!p) return;
@@ -2207,6 +2278,7 @@ document.addEventListener('click',function(ev){
   else if(a==='backup-ics') icsReminder();
   else if(a==='quick-photo') quickPhoto('damage');
   else if(a==='quick-receipt') quickPhoto('expense');
+  else if(a==='ocr') ocrReceipt(false);
   else if(a==='cost-open'){ KST.sel=(id&&unitById(id))?id:'mine'; costSheet(); }
   else if(a==='cost-make') printHtml(costReportHtml(KST.sel,KST.y));
   else if(a==='ics-all') exportAllIcs();
