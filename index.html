@@ -21,7 +21,7 @@ button.linkbtn{background:none;border:0;padding:4px 2px;color:var(--brand,#0f4c5
   --good:#1d6b3f; --good-bg:#dff0e5; --warn:#7a4d00; --warn-bg:#f8ecd0; --bad:#a3233c; --bad-bg:#f9e1e5; --neutral-bg:#eceff3;
   --c-task:#8f4a08; --c-damage:#a3233c; --c-appointment:#1c4a9c; --c-log:#3b4658;
   --c-asset:#0b6258; --c-meter:#0a5a7a; --c-key:#6f5706; --c-contract:#5233a8;
-  --c-contact:#a03a10; --c-owner:#2c6630; --c-space:#62462c; --c-unit:#0f5e57;
+  --c-contact:#a03a10; --c-owner:#2c6630; --c-space:#62462c; --c-unit:#0f5e57; --c-expense:#8a2f6e;
   --shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.08); --shadow-l:0 12px 32px rgba(16,24,40,.18);
   --scrim:rgba(15,20,30,.55); --tint:12%;
   --font:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
@@ -33,7 +33,7 @@ button.linkbtn{background:none;border:0;padding:4px 2px;color:var(--brand,#0f4c5
     --good:#86d7a6; --good-bg:#15301f; --warn:#efc56e; --warn-bg:#3a2d10; --bad:#f39aac; --bad-bg:#3d1a23; --neutral-bg:#222a37;
     --c-task:#eeb06c; --c-damage:#f39aac; --c-appointment:#9dbcf5; --c-log:#b3bfd3;
     --c-asset:#6fd0c3; --c-meter:#7fc8e6; --c-key:#dcc36a; --c-contract:#c0adf5;
-    --c-contact:#f3a37c; --c-owner:#9bd49f; --c-space:#d6b891; --c-unit:#5cc0b2;
+    --c-contact:#f3a37c; --c-owner:#9bd49f; --c-space:#d6b891; --c-unit:#5cc0b2; --c-expense:#eba3d6;
     --shadow:0 1px 2px rgba(0,0,0,.4); --shadow-l:0 12px 32px rgba(0,0,0,.55); --scrim:rgba(2,4,8,.7); --tint:18%; color-scheme:dark;
   }
 }
@@ -43,7 +43,7 @@ button.linkbtn{background:none;border:0;padding:4px 2px;color:var(--brand,#0f4c5
   --good:#86d7a6; --good-bg:#15301f; --warn:#efc56e; --warn-bg:#3a2d10; --bad:#f39aac; --bad-bg:#3d1a23; --neutral-bg:#222a37;
   --c-task:#eeb06c; --c-damage:#f39aac; --c-appointment:#9dbcf5; --c-log:#b3bfd3;
   --c-asset:#6fd0c3; --c-meter:#7fc8e6; --c-key:#dcc36a; --c-contract:#c0adf5;
-  --c-contact:#f3a37c; --c-owner:#9bd49f; --c-space:#d6b891; --c-unit:#5cc0b2;
+  --c-contact:#f3a37c; --c-owner:#9bd49f; --c-space:#d6b891; --c-unit:#5cc0b2; --c-expense:#eba3d6;
   --shadow:0 1px 2px rgba(0,0,0,.4); --shadow-l:0 12px 32px rgba(0,0,0,.55); --scrim:rgba(2,4,8,.7); --tint:18%; color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -63,7 +63,7 @@ button{-webkit-tap-highlight-color:transparent}
 .sub{color:var(--muted);margin-top:3px;font-weight:500;font-size:15px}
 .k-task{--kc:var(--c-task)} .k-damage{--kc:var(--c-damage)} .k-appointment{--kc:var(--c-appointment)} .k-log{--kc:var(--c-log)}
 .k-asset{--kc:var(--c-asset)} .k-meter{--kc:var(--c-meter)} .k-key{--kc:var(--c-key)} .k-contract{--kc:var(--c-contract)}
-.k-contact{--kc:var(--c-contact)} .k-owner{--kc:var(--c-owner)} .k-space{--kc:var(--c-space)} .k-unit{--kc:var(--c-unit)}
+.k-expense{--kc:var(--c-expense)} .k-contact{--kc:var(--c-contact)} .k-owner{--kc:var(--c-owner)} .k-space{--kc:var(--c-space)} .k-unit{--kc:var(--c-unit)}
 .btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line2);background:var(--surface);cursor:pointer;font-weight:700;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:var(--shadow);text-decoration:none;white-space:nowrap}
 .btn:hover{background:var(--surface2)}
 .btn:active{transform:scale(.98)}
@@ -120,7 +120,7 @@ button{-webkit-tap-highlight-color:transparent}
 .rdn{width:100%;margin-top:8px;box-sizing:border-box}
 .rp-brand{display:flex;align-items:center;gap:12px;margin-bottom:10px}.rp-brand img{width:52px}.rp-brand b{display:block;font-size:18px}.rp-brand span{color:#555;font-size:12px}
 .rp-t{width:100%;border-collapse:collapse;margin:6px 0}.rp-t th,.rp-t td{border-bottom:1px solid #bbb;padding:4px 6px;text-align:left;vertical-align:top}.rp-t .n{text-align:right;white-space:nowrap}.rp-t tfoot td{font-weight:700;border-top:2px solid #333;border-bottom:0}.rp-t small{color:#555}
-.rp-kv{border-collapse:collapse;margin:6px 0}.rp-kv td{padding:3px 16px 3px 0;vertical-align:top}.rp-kv td:first-child{color:#555;white-space:nowrap}.rp-pre{white-space:pre-wrap}.rp-total{margin-top:14px;font-size:14px}
+.rp-kv .n{text-align:right;padding-left:28px}.rp-bill{margin-top:10px;border-top:1px solid #bbb}.rp-bill tr:last-child td{border-top:2px solid #333}.rp-kv{border-collapse:collapse;margin:6px 0}.rp-kv td{padding:3px 16px 3px 0;vertical-align:top}.rp-kv td:first-child{color:#555;white-space:nowrap}.rp-pre{white-space:pre-wrap}.rp-total{margin-top:14px;font-size:14px}
 .rp-sigbox{margin-top:30px;width:60%}.rp-sigl{height:80px;border-bottom:1px solid #000;display:flex;align-items:flex-end}.rp-sigl img{max-height:76px}.rp-sigbox span{font-size:11px;color:#555}
 
 .ulink{display:inline-block;padding:3px 4px;margin:-3px -2px;border-radius:8px;text-decoration:underline dotted;text-underline-offset:3px}
@@ -334,7 +334,7 @@ button{-webkit-tap-highlight-color:transparent}
 'use strict';
 
 /* Versionsnummer: bei jedem Hochladen um 1 erhöhen, dann siehst du unten in der App, ob das Update angekommen ist. */
-var APPV='31';
+var APPV='32';
 
 /* ---------- Hilfsfunktionen ---------- */
 var $ = function(s, r){ return (r||document).querySelector(s); };
@@ -360,7 +360,7 @@ function toast(msg,undo){
 }
 
 /* ---------- Eintragsarten ---------- */
-var GROUPS=[['Arbeit',['task','damage','appointment','log']],['Gebäude',['asset','meter','key','contract']],['Personen',['contact','owner','space']]];
+var GROUPS=[['Arbeit',['task','damage','appointment','log','expense']],['Gebäude',['asset','meter','key','contract']],['Personen',['contact','owner','space']]];
 var ICON={
   task:'<path d="M5 12.5l4.2 4.2L19 7"/>',
   asset:'<circle cx="12" cy="12" r="3.3"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M5.5 18.5l2.1-2.1M16.4 7.6l2.1-2.1"/>',
@@ -375,11 +375,12 @@ var ICON={
   contact:'<path d="M6.5 3.5h3l1.5 4-2 1.5a12 12 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2 2A16 16 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/>',
   unit:'<path d="M3.5 11L12 3.5 20.5 11M5.5 9.5V20.5h13V9.5M10 20.5v-6h4v6"/>',
   today:'<path d="M4 6h11M4 12h8M4 18h6"/><path d="M14.5 16.5l2.2 2.2 4-4.6"/>',
-  search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  expense:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>'
 };
 function svg(p,sz){ return '<svg viewBox="0 0 24 24" width="'+sz+'" height="'+sz+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'; }
 function kindTile(k){ return '<span class="tile k-'+k+'" aria-hidden="true">'+svg(ICON[k],22)+'</span>'; }
-var EMPTY={task:'Keine offenen Aufgaben. Mit den Vorlagen legst du typische Hauswart-Arbeiten in einem Schritt an.',asset:'Noch keine Anlagen erfasst. Heizung, Lift, Lüftung, Garagentor: mit Wartungsintervall und Service-Nummer.',contract:'Noch keine Verträge erfasst.',appointment:'Keine Termine geplant.',damage:'Keine offenen Schäden.',owner:'Noch keine Eigentümer erfasst.',space:'Noch keine Garagenplätze oder Kellerabteile erfasst.',
+var EMPTY={expense:'Noch keine Ausgaben. Fotografiere Quittungen gleich beim Einkauf, dann hast du sie für Abrechnung und Kostenübersicht beisammen.',task:'Keine offenen Aufgaben. Mit den Vorlagen legst du typische Hauswart-Arbeiten in einem Schritt an.',asset:'Noch keine Anlagen erfasst. Heizung, Lift, Lüftung, Garagentor: mit Wartungsintervall und Service-Nummer.',contract:'Noch keine Verträge erfasst.',appointment:'Keine Termine geplant.',damage:'Keine offenen Schäden.',owner:'Noch keine Eigentümer erfasst.',space:'Noch keine Garagenplätze oder Kellerabteile erfasst.',
   log:'Noch kein Rapport. Halte fest, was du wann gemacht hast und wie lange es gedauert hat.',meter:'Noch keine Zählerstände. Heizöl, Wasser, Strom: so siehst du den Verbrauch zwischen zwei Ablesungen.',key:'Noch keine Schlüssel erfasst. Wer hat welchen Schlüssel?',contact:'Noch keine Kontakte. Erfasse Verwaltung, Handwerker und Notfallnummern, damit du sie im Ernstfall sofort zur Hand hast.'};
 function greet(){ var h=new Date().getHours(); return h<11?'Guten Morgen':(h<17?'Guten Tag':'Guten Abend'); }
 var REPEATS=['Einmalig','Wöchentlich','Alle 2 Wochen','Monatlich','Alle 3 Monate','Halbjährlich','Jährlich'];
@@ -434,6 +435,14 @@ var KINDS={
     {k:'date',l:'Datum',t:'date',req:1},
     {k:'hours',l:'Dauer (Stunden)',t:'num',ph:'z. B. 1.5'},
     {k:'material',l:'Material (CHF)',t:'num'},
+    {k:'notes',l:'Notizen',t:'area',full:1}]},
+  expense:{label:'Ausgaben & Quittungen', one:'Ausgabe', date:'date', desc:1, fields:[
+    {k:'title',l:'Was wurde gekauft / bezahlt?',t:'text',req:1,full:1,ph:'z. B. Streusalz, Leuchtmittel, Ersatzteil'},
+    {k:'date',l:'Datum',t:'date',req:1},
+    {k:'amount',l:'Betrag (CHF)',t:'num',req:1,ph:'z. B. 48.90'},
+    {k:'cat',l:'Kategorie',t:'select',o:['Material','Reparatur / Handwerker','Reinigung','Garten','Winterdienst','Energie','Sonstiges']},
+    {k:'firm',l:'Geschäft / Firma',t:'text',ph:'z. B. Jumbo, Landi'},
+    {k:'verr',l:'Im Monatsrapport verrechnen',t:'select',o:['Ja','Nein']},
     {k:'notes',l:'Notizen',t:'area',full:1}]},
   asset:{label:'Anlagen & Wartung', one:'Anlage', date:'next', fields:[
     {k:'title',l:'Anlage',t:'text',req:1,full:1,ph:'z. B. Ölheizung, Lift, Garagentor'},
@@ -505,7 +514,7 @@ function tplDue(t){
   return stepDate(ymd(),t[1]);
 }
 /* Felder je nach STWG: Haus-Auswahl und Eigentümer-Auswahl */
-var HOUSE_KINDS={task:1,asset:1,damage:1,owner:1,space:1,log:1,meter:1,key:1};
+var HOUSE_KINDS={task:1,asset:1,damage:1,owner:1,space:1,log:1,meter:1,key:1,expense:1};
 function houseOf(u,id){ var h=(u&&u.houses||[]).filter(function(x){ return x.id===id; })[0]; return h?h.name:''; }
 function kindFields(kind,uid){
   var f=KINDS[kind].fields.slice(), u=unitById(uid);
@@ -524,6 +533,7 @@ var UNIT_FIELDS=[
   {k:'ort',l:'Ort (für die Karte)',t:'select',o:[['','– wählen –'],'Flims','Laax','Trin','Andere']},
   {k:'vertr',l:'Liegenschaft des Geschäftspartners (Vertretung)',t:'select',o:[['','Nein, meine eigene'],['Ja','Ja, Vertretung']]},
   {k:'count',l:'Anzahl Wohnungen',t:'text'},
+  {k:'rate',l:'Stundensatz (CHF)',t:'num',ph:'z. B. 45'},
   {k:'contact',l:'Verwaltung / Ansprechperson',t:'text'},
   {k:'notes',l:'Notizen',t:'area',full:1}
 ];
@@ -968,14 +978,15 @@ function logoPicker(u){
     return '<label class="cr"><input type="radio" name="logo" value="'+k+'"'+(k===cur?' checked':'')+'><span>'+crestSvg(k,ini,46)+'<small>'+(k==='mono'?'Buchstabe':SYMS[k][0])+'</small></span></label>';
   }).join('')+'</div></div>';
 }
-function quickPhoto(){
+function quickPhoto(kind){
+  kind=kind||'damage';
   if(!S.units.length){ toast('Leg zuerst eine Liegenschaft an.'); return; }
   var i=document.createElement('input'); i.type='file'; i.accept='image/*'; i.setAttribute('capture','environment');
   i.onchange=async function(){
     var f=i.files&&i.files[0]; if(!f) return;
     try{
       var blob=await shrink(f,1600,0.85), id=await putPhoto(blob);
-      openEntryForm(null,'damage',{});
+      openEntryForm(null,kind,{});
       if(M){ M.photos.push({o:id,e:null}); M.created.push(id); renderPhotos(); }
     }catch(e){ toast('Foto konnte nicht gelesen werden.'); }
   };
@@ -1129,23 +1140,44 @@ function scopeUnits(sel){
   var u=unitById(sel); return u?[u]:[];
 }
 function scopeTitle(sel){ return sel==='rep'?'Vertretung':(sel==='mine'||!unitById(sel)?'':''); }
+function rateOf(u){ var r=Number(u&&u.rate); return r>0?r:0; }
+function monthExp(unitId,ym){
+  return S.entries.filter(function(e){ return e.kind==='expense' && e.unit===unitId && e.verr!=='Nein' && String(e.date||'').indexOf(ym)===0 && (Number(e.amount)||0)>0; })
+    .sort(function(a,b){ return String(a.date).localeCompare(String(b.date)); });
+}
+function billRows(rt,sh,sm,sx){
+  var w=sh*rt;
+  return '<table class="rp-kv rp-bill">'+(rt?'<tr><td>Arbeit '+hrs(sh)+' Std. × CHF '+chf(rt)+'</td><td class="n">'+chf(w)+'</td></tr>':'')+
+    (sm?'<tr><td>Material</td><td class="n">'+chf(sm)+'</td></tr>':'')+(sx?'<tr><td>Auslagen (Quittungen)</td><td class="n">'+chf(sx)+'</td></tr>':'')+
+    '<tr><td><b>Total CHF'+(rt?'':' (ohne Arbeit, kein Stundensatz)')+'</b></td><td class="n"><b>'+chf(w+sm+sx)+'</b></td></tr></table>';
+}
 function monthReportHtml(sel,ym){
   var us=scopeUnits(sel), sub=(sel==='rep'?'Vertretung Geschäftspartner · ':'')+'Erstellt am '+fmtDate(ymd());
   var h=rpHead('Monatsrapport '+monthLabel(ym)+(sel==='rep'?' – Vertretung':''),sub);
-  var tot=0, totM=0, any=false;
+  var tot=0, totM=0, totX=0, totW=0, any=false, anyR=false;
   us.forEach(function(u){
-    var list=monthItems(u.id,ym); if(!list.length) return; any=true;
-    var sh=0, sm=0;
-    h+='<section class="rp-unit"><h2>'+esc(u.name)+'</h2><p class="rp-sub">'+esc([u.addr,u.ort].filter(Boolean).join(', '))+'</p><table class="rp-t"><thead><tr><th>Datum</th><th>Tätigkeit</th><th class="n">Std.</th><th class="n">Material CHF</th></tr></thead><tbody>';
-    list.forEach(function(e){
-      var hn=e.house?houseOf(u,e.house):'', hv=Number(e.hours)||0, mv=Number(e.material)||0; sh+=hv; sm+=mv;
-      h+='<tr><td>'+esc(fmtDate(hourDate(e)))+'</td><td>'+esc(e.title||'')+(hn||e.area?'<small> · '+esc([hn,e.area].filter(Boolean).join(', '))+'</small>':'')+'</td><td class="n">'+(hv?hrs(hv):'')+'</td><td class="n">'+(mv?chf(mv):'')+'</td></tr>';
-    });
-    h+='</tbody><tfoot><tr><td colspan="2">Total '+esc(u.name)+'</td><td class="n">'+hrs(sh)+'</td><td class="n">'+(sm?chf(sm):'')+'</td></tr></tfoot></table></section>';
-    tot+=sh; totM+=sm;
+    var list=monthItems(u.id,ym), ex=monthExp(u.id,ym); if(!list.length&&!ex.length) return; any=true;
+    var sh=0, sm=0, sx=0, rt=rateOf(u);
+    h+='<section class="rp-unit"><h2>'+esc(u.name)+'</h2><p class="rp-sub">'+esc([u.addr,u.ort].filter(Boolean).join(', '))+'</p>';
+    if(list.length){
+      h+='<table class="rp-t"><thead><tr><th>Datum</th><th>Tätigkeit</th><th class="n">Std.</th><th class="n">Material CHF</th></tr></thead><tbody>';
+      list.forEach(function(e){
+        var hn=e.house?houseOf(u,e.house):'', hv=Number(e.hours)||0, mv=Number(e.material)||0; sh+=hv; sm+=mv;
+        h+='<tr><td>'+esc(fmtDate(hourDate(e)))+'</td><td>'+esc(e.title||'')+(hn||e.area?'<small> · '+esc([hn,e.area].filter(Boolean).join(', '))+'</small>':'')+'</td><td class="n">'+(hv?hrs(hv):'')+'</td><td class="n">'+(mv?chf(mv):'')+'</td></tr>';
+      });
+      h+='</tbody><tfoot><tr><td colspan="2">Total Arbeit</td><td class="n">'+hrs(sh)+'</td><td class="n">'+(sm?chf(sm):'')+'</td></tr></tfoot></table>';
+    }
+    if(ex.length){
+      h+='<div class="rp-sec">Auslagen (Quittungen)</div><table class="rp-t"><thead><tr><th>Datum</th><th>Ausgabe</th><th class="n">Betrag CHF</th></tr></thead><tbody>';
+      ex.forEach(function(e){ var av=Number(e.amount)||0; sx+=av; h+='<tr><td>'+esc(fmtDate(e.date))+'</td><td>'+esc(e.title||'')+((e.firm||e.cat)?'<small> · '+esc([e.firm,e.cat].filter(Boolean).join(', '))+'</small>':'')+'</td><td class="n">'+chf(av)+'</td></tr>'; });
+      h+='</tbody><tfoot><tr><td colspan="2">Total Auslagen</td><td class="n">'+chf(sx)+'</td></tr></tfoot></table>';
+    }
+    if(rt||sm||sx) h+=billRows(rt,sh,sm,sx);
+    h+='</section>';
+    tot+=sh; totM+=sm; totX+=sx; totW+=sh*rt; if(rt) anyR=true;
   });
-  if(!any) h+='<p class="rp-sub">Keine Einträge mit Stunden oder Material in diesem Monat.</p>';
-  else if(us.length>1) h+='<p class="rp-total">Gesamt: <b>'+hrs(tot)+' Std.</b>'+(totM?' · Material CHF '+chf(totM):'')+'</p>';
+  if(!any) h+='<p class="rp-sub">Keine Einträge mit Stunden, Material oder Auslagen in diesem Monat.</p>';
+  else if(us.length>1) h+='<p class="rp-total">Gesamt: <b>'+hrs(tot)+' Std.</b>'+(totM?' · Material CHF '+chf(totM):'')+(totX?' · Auslagen CHF '+chf(totX):'')+((anyR||totM||totX)?' · <b>Total CHF '+chf(totW+totM+totX)+'</b>':'')+'</p>';
   return h;
 }
 function scopeHours(sel,ym){ var t=0; scopeUnits(sel).forEach(function(u){ t+=sumHours(u.id,ym); }); return t; }
@@ -1159,12 +1191,15 @@ function monthSheet(){
     sortedUnits().map(function(u){ return '<option value="'+esc(u.id)+'"'+(RPT.sel===u.id?' selected':'')+'>'+esc(u.name)+(isRep(u)?' (Vertretung)':'')+'</option>'; }).join('');
   function tbl(list,lbl){
     if(!list.length) return '';
-    return (lbl?'<div class="rp-sec">'+lbl+'</div>':'')+'<table class="hrt">'+list.map(function(u){ return '<tr><td>'+udot(u)+esc(u.name)+'</td><td class="n">'+hrs(sumHours(u.id,RPT.ym))+' Std.</td></tr>'; }).join('')+'<tr class="tot"><td>Summe</td><td class="n">'+hrs(list.reduce(function(a,u){ return a+sumHours(u.id,RPT.ym); },0))+' Std.</td></tr></table>';
+    var chfU=function(u){ var x=0; monthExp(u.id,RPT.ym).forEach(function(e){ x+=Number(e.amount)||0; }); monthItems(u.id,RPT.ym).forEach(function(e){ x+=Number(e.material)||0; }); return sumHours(u.id,RPT.ym)*rateOf(u)+x; };
+    var sumC=list.reduce(function(a,u){ return a+chfU(u); },0);
+    return (lbl?'<div class="rp-sec">'+lbl+'</div>':'')+'<table class="hrt">'+list.map(function(u){ var c=chfU(u); return '<tr><td>'+udot(u)+esc(u.name)+'</td><td class="n">'+hrs(sumHours(u.id,RPT.ym))+' Std.</td><td class="n">'+(c?'CHF '+chf(c):'')+'</td></tr>'; }).join('')+'<tr class="tot"><td>Summe</td><td class="n">'+hrs(list.reduce(function(a,u){ return a+sumHours(u.id,RPT.ym); },0))+' Std.</td><td class="n">'+(sumC?'CHF '+chf(sumC):'')+'</td></tr></table>';
   }
-  var n=0; scopeUnits(RPT.sel).forEach(function(u){ n+=monthItems(u.id,RPT.ym).length; });
+  var n=0; scopeUnits(RPT.sel).forEach(function(u){ n+=monthItems(u.id,RPT.ym).length+monthExp(u.id,RPT.ym).length; });
+  var noRate=scopeUnits(RPT.sel).some(function(u){ return !rateOf(u); });
   sheet('Monatsrapport','<div class="fields"><div class="fld"><label for="rp-u">Für</label><select id="rp-u">'+opts+'</select></div><div class="fld"><label for="rp-m">Monat</label><input id="rp-m" type="month" value="'+esc(RPT.ym)+'"></div></div>'+
     '<h3 class="rp-h3">Stunden im '+esc(monthLabel(RPT.ym))+'</h3>'+tbl(mine,rep.length?'Meine Liegenschaften':'')+tbl(rep,'Vertretung Geschäftspartner')+
-    '<p class="hint">'+(n===1?'Im PDF steht 1 Eintrag':'Im PDF stehen '+n+' Einträge')+'. Aufgaben und Schäden zählen nur, wenn «Stunden im Rapport zählen» auf Ja steht.</p>'+
+    '<p class="hint">'+(n===1?'Im PDF steht 1 Eintrag':'Im PDF stehen '+n+' Einträge')+'. Aufgaben und Schäden zählen nur, wenn «Stunden im Rapport zählen» auf Ja steht.'+(noRate?' Für den Betrag in CHF bei der Liegenschaft unter «Bearbeiten» einen Stundensatz eintragen.':'')+'</p>'+
     '<div class="actions" style="margin-top:10px"><button class="btn primary" data-act="rp-make"'+(n?'':' disabled')+'>PDF erstellen</button>'+(rep.length?'<button class="btn" data-act="hand-make">Übergabe-Bericht Vertretung</button><button class="btn" data-act="hrs-all">Alle Stunden Vertretung (PDF)</button>':'')+'</div>');
 }
 function allRepHoursHtml(){
@@ -1198,8 +1233,63 @@ function handoverHtml(){
   });
   return h;
 }
+/* ---------- Kostenübersicht pro Jahr ---------- */
+var KST={sel:'mine',y:''};
+function yearCosts(u,y){
+  var r={h:0,work:0,mat:0,exp:0,dmg:0,con:0,expL:[],dmgL:[],conL:[]}, rt=rateOf(u);
+  S.entries.forEach(function(e){
+    if(e.unit!==u.id) return;
+    if(hourCounts(e) && String(hourDate(e)).indexOf(y)===0){ r.h+=Number(e.hours)||0; r.mat+=Number(e.material)||0; }
+    if(e.kind==='expense' && String(e.date||'').indexOf(y)===0 && Number(e.amount)>0){ r.exp+=Number(e.amount); r.expL.push(e); }
+    if(e.kind==='damage' && String(e.date||'').indexOf(y)===0 && Number(e.cost)>0){ r.dmg+=Number(e.cost); r.dmgL.push(e); }
+    if(e.kind==='contract' && Number(e.cost)>0 && (!e.start||String(e.start).slice(0,4)<=y) && (!e.end||String(e.end).slice(0,4)>=y)){ r.con+=Number(e.cost); r.conL.push(e); }
+  });
+  var bd=function(a,b){ return String(a.date||'').localeCompare(String(b.date||'')); }; r.expL.sort(bd); r.dmgL.sort(bd);
+  r.work=r.h*rt; r.tot=r.work+r.mat+r.exp+r.dmg+r.con; return r;
+}
+function costLines(c,rt){
+  return [[rt?'Arbeit ('+hrs(c.h)+' Std. × CHF '+chf(rt)+')':'Arbeit ('+hrs(c.h)+' Std., kein Stundensatz)',c.work],['Material (Rapport)',c.mat],['Ausgaben / Quittungen',c.exp],['Schäden (geschätzte Kosten)',c.dmg],['Verträge (Kosten pro Jahr)',c.con]];
+}
+function scopeOpts(cur){
+  var rep=repUnits();
+  return '<option value="mine"'+(cur==='mine'?' selected':'')+'>'+(rep.length?'Alle meine Liegenschaften':'Alle Liegenschaften')+'</option>'+
+    (rep.length?'<option value="rep"'+(cur==='rep'?' selected':'')+'>Alle Vertretungs-Liegenschaften</option>':'')+
+    sortedUnits().map(function(u){ return '<option value="'+esc(u.id)+'"'+(cur===u.id?' selected':'')+'>'+esc(u.name)+(isRep(u)?' (Vertretung)':'')+'</option>'; }).join('');
+}
+function costSheet(){
+  var cy=new Date().getFullYear(); if(!KST.y) KST.y=String(cy);
+  if(KST.sel!=='mine'&&KST.sel!=='rep'&&!unitById(KST.sel)) KST.sel='mine';
+  if(KST.sel==='rep'&&!repUnits().length) KST.sel='mine';
+  var ys={}; ys[cy]=1; S.entries.forEach(function(e){ var d=String(e.date||e.due||'').slice(0,4); if(/^\d{4}$/.test(d)&&+d<=cy&&+d>=cy-15) ys[d]=1; });
+  var yo=Object.keys(ys).sort().reverse().map(function(y){ return '<option'+(y===KST.y?' selected':'')+'>'+y+'</option>'; }).join('');
+  var us=scopeUnits(KST.sel), sum={work:0,mat:0,exp:0,dmg:0,con:0,tot:0,h:0};
+  var rows=us.map(function(u){ var c=yearCosts(u,KST.y); Object.keys(sum).forEach(function(k){ sum[k]+=c[k]; }); return '<tr'+(c.tot?'':' class="dim"')+'><td>'+udot(u)+esc(u.name)+'</td><td class="n">CHF '+chf(c.tot)+'</td></tr>'; }).join('');
+  var cats=[['Arbeit ('+hrs(sum.h)+' Std.)',sum.work],['Material (Rapport)',sum.mat],['Ausgaben / Quittungen',sum.exp],['Schäden (geschätzt)',sum.dmg],['Verträge',sum.con]];
+  sheet('Kostenübersicht','<div class="fields"><div class="fld"><label for="ks-u">Für</label><select id="ks-u">'+scopeOpts(KST.sel)+'</select></div><div class="fld"><label for="ks-y">Jahr</label><select id="ks-y">'+yo+'</select></div></div>'+
+    '<h3 class="rp-h3">Nach Liegenschaft</h3><table class="hrt">'+rows+'<tr class="tot"><td>Summe</td><td class="n">CHF '+chf(sum.tot)+'</td></tr></table>'+
+    '<h3 class="rp-h3">Nach Art</h3><table class="hrt">'+cats.map(function(c){ return '<tr'+(c[1]?'':' class="dim"')+'><td>'+esc(c[0])+'</td><td class="n">CHF '+chf(c[1])+'</td></tr>'; }).join('')+'</table>'+
+    '<p class="hint">Arbeit zählt nur mit Stundensatz (bei der Liegenschaft unter «Bearbeiten»). Verträge zählen mit den Kosten pro Jahr, wenn sie in diesem Jahr laufen.</p>'+
+    '<div class="actions" style="margin-top:10px"><button class="btn primary" data-act="cost-make">PDF erstellen</button></div>');
+}
+function costReportHtml(sel,y){
+  var us=scopeUnits(sel), h=rpHead('Kostenübersicht '+y+(sel==='rep'?' – Vertretung':''),'Erstellt am '+fmtDate(ymd())), gt=0;
+  us.forEach(function(u){
+    var c=yearCosts(u,y), rt=rateOf(u); if(!c.tot) return; gt+=c.tot;
+    h+='<section class="rp-unit"><h2>'+esc(u.name)+'</h2><p class="rp-sub">'+esc([u.addr,u.ort].filter(Boolean).join(', '))+'</p>';
+    h+='<table class="rp-kv rp-bill">'+costLines(c,rt).filter(function(l){ return l[1]; }).map(function(l){ return '<tr><td>'+esc(l[0])+'</td><td class="n">'+chf(l[1])+'</td></tr>'; }).join('')+'<tr><td><b>Total CHF</b></td><td class="n"><b>'+chf(c.tot)+'</b></td></tr></table>';
+    if(c.expL.length){ h+='<div class="rp-sec">Ausgaben / Quittungen</div><table class="rp-t"><thead><tr><th>Datum</th><th>Ausgabe</th><th>Kategorie</th><th class="n">CHF</th></tr></thead><tbody>'+c.expL.map(function(e){ return '<tr><td>'+esc(fmtDate(e.date))+'</td><td>'+esc(e.title||'')+(e.firm?'<small> · '+esc(e.firm)+'</small>':'')+'</td><td>'+esc(e.cat||'')+'</td><td class="n">'+chf(e.amount)+'</td></tr>'; }).join('')+'</tbody></table>'; }
+    if(c.dmgL.length){ h+='<div class="rp-sec">Schäden (geschätzte Kosten)</div><table class="rp-t"><tbody>'+c.dmgL.map(function(e){ return '<tr><td>'+esc(fmtDate(e.date))+'</td><td>'+esc(e.title||'')+(e.firm?'<small> · '+esc(e.firm)+'</small>':'')+'</td><td class="n">'+chf(e.cost)+'</td></tr>'; }).join('')+'</tbody></table>'; }
+    if(c.conL.length){ h+='<div class="rp-sec">Verträge</div><table class="rp-t"><tbody>'+c.conL.map(function(e){ return '<tr><td>'+esc(e.title||'')+(e.partner?'<small> · '+esc(e.partner)+'</small>':'')+'</td><td class="n">'+chf(e.cost)+'</td></tr>'; }).join('')+'</tbody></table>'; }
+    h+='</section>';
+  });
+  if(!gt) h+='<p class="rp-sub">Keine Kosten in diesem Jahr erfasst.</p>';
+  else if(us.length>1) h+='<p class="rp-total">Gesamt '+esc(y)+': <b>CHF '+chf(gt)+'</b></p>';
+  return h;
+}
 document.addEventListener('change',function(ev){
   var t=ev.target; if(!t||!t.id) return;
+  if(t.id==='ks-u'){ KST.sel=t.value; costSheet(); return; }
+  if(t.id==='ks-y'){ KST.y=t.value; costSheet(); return; }
   if(t.id==='rp-u'){ RPT.sel=t.value; monthSheet(); }
   else if(t.id==='rp-m'&&t.value){ RPT.ym=t.value; monthSheet(); }
 });
@@ -1308,10 +1398,53 @@ function entryIcs(e){
   L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc('Morgen: '+(e.title||'Termin')),tm?'TRIGGER:-P1D':'TRIGGER:-PT15H','END:VALARM','END:VEVENT','END:VCALENDAR');
   return L.join('\r\n');
 }
+/* Letzter Kündigungstag aus «Laufzeit bis» und Kündigungsfrist (z. B. «3 Monate auf Jahresende») */
+function noticeDate(e){
+  if(!e||!e.end||!e.notice) return '';
+  var m=String(e.notice).match(/(\d+)\s*(monat|woche|tag)/i); if(!m) return '';
+  var n=+m[1], t=m[2].toLowerCase(), d=parseD(e.end);
+  if(t==='monat'){ var day=d.getDate(); d.setDate(1); d.setMonth(d.getMonth()-n); d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate())); }
+  else d.setDate(d.getDate()-n*(t==='woche'?7:1));
+  return ymd(d);
+}
+function icsDayEvent(uid,date,summary,desc,alarmDays,rrule){
+  var a=date.replace(/-/g,''), nx=parseD(date); nx.setDate(nx.getDate()+1);
+  var L=['BEGIN:VEVENT','UID:'+uid,'DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART;VALUE=DATE:'+a,'DTEND;VALUE=DATE:'+ymd(nx).replace(/-/g,'')];
+  if(rrule) L.push('RRULE:'+rrule);
+  L.push('SUMMARY:'+icsEsc(summary)); if(desc) L.push('DESCRIPTION:'+icsEsc(desc));
+  L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(summary),'TRIGGER:'+(alarmDays>1?'-P'+(alarmDays-1)+'DT15H':'-PT15H'),'END:VALARM','END:VEVENT');
+  return L;
+}
+function entryEvents(e){
+  var u=unitById(e.unit), un=u?' ('+u.name+')':'';
+  if(e.kind==='asset' && e.next){
+    var st=STEP[e.interval], rr=st?(st[0]==='d'?'FREQ=WEEKLY;INTERVAL='+(st[1]/7):'FREQ=MONTHLY;INTERVAL='+st[1]):'';
+    return [icsDayEvent('stwg-w-'+e.id+'@local',e.next,'Wartung: '+e.title+un,[e.provider&&('Service-Firma: '+e.provider),e.phone&&('Telefon: '+e.phone),e.area&&('Standort: '+e.area)].filter(Boolean).join('\n'),7,rr)];
+  }
+  if(e.kind==='contract' && e.end){
+    var out=[], nd=noticeDate(e);
+    if(nd && nd>=ymd()) out.push(icsDayEvent('stwg-k-'+e.id+'@local',nd,'Letzter Tag zum Kündigen: '+e.title+un,'Vertrag läuft bis '+fmtDate(e.end)+'. Kündigungsfrist: '+e.notice+(e.partner?'\nVertragspartner: '+e.partner:''),30,''));
+    out.push(icsDayEvent('stwg-v-'+e.id+'@local',e.end,'Vertrag läuft aus: '+e.title+un,[e.partner&&('Vertragspartner: '+e.partner),e.notice&&('Kündigungsfrist: '+e.notice)].filter(Boolean).join('\n'),nd?14:90,''));
+    return out;
+  }
+  return [];
+}
+function icsWrap(events){ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//STWG//DE'].concat([].concat.apply([],events),['END:VCALENDAR']).join('\r\n'); }
 function exportEntryIcs(id){
-  var e=entryById(id); if(!e) return; var ics=entryIcs(e); if(!ics){ toast('Der Termin hat kein Datum.'); return; }
-  var url=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'})); var a=document.createElement('a'); a.href=url; a.download='termin-'+String(e.title||'termin').replace(/[^\w\-]+/g,'_').slice(0,30)+'.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); },4000);
-  toast('Öffne die Datei, dann trägt dein Kalender den Termin mit Erinnerung 1 Tag vorher ein.');
+  var e=entryById(id); if(!e) return;
+  var ics, msg;
+  if(e.kind==='appointment'){ ics=entryIcs(e); if(!ics){ toast('Der Termin hat kein Datum.'); return; } msg='Öffne die Datei, dann trägt dein Kalender den Termin mit Erinnerung 1 Tag vorher ein.'; }
+  else { var ev=entryEvents(e); if(!ev.length){ toast(e.kind==='asset'?'Bitte zuerst «Nächste Wartung» eintragen.':'Bitte zuerst «Laufzeit bis» eintragen.'); return; } ics=icsWrap(ev);
+    msg=e.kind==='asset'?'Öffne die Datei: Erinnerung 1 Woche vor der Wartung.':(noticeDate(e)?'Öffne die Datei: Erinnerung 30 Tage vor dem letzten Kündigungstag.':'Öffne die Datei: Erinnerung 90 Tage vor Vertragsende.'); }
+  downloadBlob(new Blob([ics],{type:'text/calendar;charset=utf-8'}),(e.kind==='appointment'?'termin-':e.kind==='asset'?'wartung-':'vertrag-')+String(e.title||'eintrag').replace(/[^\w\-]+/g,'_').slice(0,30)+'.ics');
+  toast(msg);
+}
+function exportAllIcs(){
+  var t=ymd(), ev=[];
+  S.entries.forEach(function(e){ if(!unitById(e.unit)) return; if(e.kind==='asset'&&e.next) ev=ev.concat(entryEvents(e)); else if(e.kind==='contract'&&e.end&&e.end>=t) ev=ev.concat(entryEvents(e)); });
+  if(!ev.length){ toast('Keine Wartungen oder Verträge mit Datum gefunden.'); return; }
+  downloadBlob(new Blob([icsWrap(ev)],{type:'text/calendar;charset=utf-8'}),'stwg-wartungen-vertraege.ics');
+  toast('Öffne die Datei: '+ev.length+' Einträge kommen in deinen Kalender. Nochmals eintragen ersetzt die alten.');
 }
 var UCOLS=['#2563eb','#7c3aed','#0d9488','#c026d3','#92400e','#0891b2','#4f46e5','#64748b','#a16207'];
 var UCOLN=['Blau','Violett','Türkis','Pink','Braun','Cyan','Indigo','Grau','Ocker'];
@@ -1348,7 +1481,7 @@ function backupFooter(){
   var last=0; try{ last=+localStorage.getItem(LASTBK)||0; }catch(e){}
   var t=last?new Date(last).toLocaleDateString('de-CH')+' '+new Date(last).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'}):'noch nie';
   return '<p class="hint" style="text-align:center;font-size:12.5px;margin:22px 0 8px">Daten nur auf diesem Gerät · letzte Sicherung: '+t+'<br>'+
-   '<button class="linkbtn" data-act="backup-file">Als Datei</button> · <button class="linkbtn" data-act="backup-load">Laden</button> · <button class="linkbtn" data-act="report-pdf">Als PDF</button> · <button class="linkbtn" data-act="month-open">Monatsrapport</button> · <button class="linkbtn" data-act="done-open">Erledigt</button> · <button class="linkbtn" data-act="backup-ics">Freitags-Erinnerung (Kalender)</button> · <button class="linkbtn" data-act="fun-toggle">Sprüche '+(funOn()?'aus':'an')+'</button><br><span style="opacity:.7">Version '+APPV+'</span></p>';
+   '<button class="linkbtn" data-act="backup-file">Als Datei</button> · <button class="linkbtn" data-act="backup-load">Laden</button> · <button class="linkbtn" data-act="report-pdf">Als PDF</button> · <button class="linkbtn" data-act="month-open">Monatsrapport</button> · <button class="linkbtn" data-act="cost-open">Kosten</button> · <button class="linkbtn" data-act="ics-all">Wartungen &amp; Verträge in Kalender</button> · <button class="linkbtn" data-act="done-open">Erledigt</button> · <button class="linkbtn" data-act="backup-ics">Freitags-Erinnerung (Kalender)</button> · <button class="linkbtn" data-act="fun-toggle">Sprüche '+(funOn()?'aus':'an')+'</button><br><span style="opacity:.7">Version '+APPV+'</span></p>';
 }
 function icsReminder(){
   var d=new Date(); d.setHours(16,0,0,0); while(d.getDay()!==5||d<=new Date()) d.setDate(d.getDate()+1);
@@ -1383,7 +1516,7 @@ function todayView(){
   var now=new Date();
   var h='<div class="brand"><img src="logo.png" alt="flims finest">flims finest</div>'+
     '<header class="top"><div><h1>'+greet()+'</h1><p class="sub">'+WDL[now.getDay()]+', '+now.getDate()+'. '+MONTHS[now.getMonth()]+' '+now.getFullYear()+'</p></div>'+
-    (S.units.length?'<button class="btn primary" data-act="quick">+ Erfassen</button>':'')+'</header>'+(S.units.length?'<div class="actions" style="margin:-4px 0 12px"><button class="btn" data-act="quick-photo">Schaden fotografieren</button></div>':'')+modeNote();
+    (S.units.length?'<button class="btn primary" data-act="quick">+ Erfassen</button>':'')+'</header>'+(S.units.length?'<div class="actions" style="margin:-4px 0 12px"><button class="btn" data-act="quick-photo">Schaden fotografieren</button><button class="btn" data-act="quick-receipt">Quittung fotografieren</button></div>':'')+modeNote();
   if(S.err) h+='<div class="note">Die Daten konnten nicht gelesen werden ('+esc(S.err)+'). Bitte Seite neu laden.</div>';
   if(!S.units.length){
     return h+'<div class="empty"><h2>Willkommen</h2>'+
@@ -1447,6 +1580,7 @@ function secInfo(k,list){
   if(k==='contract'){ var soon=list.filter(function(e){ return e.end&&dayDiff(e.end)>=0&&dayDiff(e.end)<=90; }).length; return [n, soon?(soon===1?'1 läuft bald aus':soon+' laufen bald aus'):'erfasst', false]; }
   if(k==='key'){ var out=list.filter(function(e){ return e.status==='Ausgegeben'; }).length, lost=list.filter(function(e){ return e.status==='Verloren'; }).length; return [n, lost?lost+' verloren':out+' ausgegeben', lost>0]; }
   if(k==='meter') return [n, n===1?'Ablesung':'Ablesungen', false];
+  if(k==='expense'){ var yy=ymd().slice(0,4), se=0; list.forEach(function(e){ if(String(e.date||'').indexOf(yy)===0) se+=Number(e.amount)||0; }); return [Math.round(se).toLocaleString('de-CH'), 'CHF '+yy, false]; }
   return [n, 'erfasst', false];
 }
 function unitView(u){
@@ -1459,7 +1593,7 @@ function unitView(u){
   if(sos.length) h+='<div class="sos"><span>Notfall:</span>'+sos.slice(0,6).map(function(e){ return '<a class="cl sosb" href="'+esc(telHref(e.phone2||e.phone))+'">'+svg(ICON.contact,15)+esc(e.title)+'</a>'; }).join('')+'</div>';
   var due=dueItems(u.id).filter(function(x){ return x.n<=14; });
   if(due.length) h+='<section class="panel"><h2 class="ph2">Als Nächstes<i>'+due.length+'</i></h2>'+due.slice(0,6).map(function(x){ return dueRow(x,false); }).join('')+'</section>';
-  h+='<div class="actions" style="margin:4px 0 12px"><button class="btn" data-act="round-open" data-id="'+esc(u.id)+'">Rundgang</button><button class="btn" data-act="month-open" data-id="'+esc(u.id)+'">Monatsrapport</button></div>';
+  h+='<div class="actions" style="margin:4px 0 12px"><button class="btn" data-act="round-open" data-id="'+esc(u.id)+'">Rundgang</button><button class="btn" data-act="month-open" data-id="'+esc(u.id)+'">Monatsrapport</button><button class="btn" data-act="cost-open" data-id="'+esc(u.id)+'">Kosten</button></div>';
   GROUPS.forEach(function(g){
     h+='<div class="grp">'+g[0]+'</div><div class="secs">';
     g[1].forEach(function(k){
@@ -1501,10 +1635,18 @@ function sectionView(u){
   else h+='<div class="list">'+list.map(function(e){ return entryHTML(e,false); }).join('')+'</div>';
   return h;
 }
+/* Telefonnummer für WhatsApp (nur Handy-Nummern; Schweizer Festnetz bekommt keinen Knopf) */
+function waNum(p){
+  var s=String(p||'').replace(/[^\d+]/g,'');
+  if(s.indexOf('+')===0) s=s.slice(1); else if(s.indexOf('00')===0) s=s.slice(2); else if(s.indexOf('0')===0) s='41'+s.slice(1); else return '';
+  s=s.replace(/\D/g,''); if(s.indexOf('41')===0 && s.charAt(2)!=='7') return '';
+  return s.length>=10?s:'';
+}
+function waLink(p){ var n=waNum(p); return n?'<a class="cl" href="https://wa.me/'+n+'" target="_blank" rel="noopener">WhatsApp</a>':''; }
 function contactRows(e,isSos){
   var cg=[];
-  if(e.phone2) cg.push('<div class="cg"><a class="cl sosb" href="'+esc(telHref(e.phone2))+'">Notfall</a><span class="cv">'+esc(e.phone2)+'</span><button class="cp" data-act="copy" data-v="'+esc(e.phone2)+'">Kopieren</button></div>');
-  if(e.phone) cg.push('<div class="cg"><a class="cl'+(isSos&&!e.phone2?' sosb':'')+'" href="'+esc(telHref(e.phone))+'">Anrufen</a><span class="cv">'+esc(e.phone)+'</span><button class="cp" data-act="copy" data-v="'+esc(e.phone)+'">Kopieren</button></div>');
+  if(e.phone2) cg.push('<div class="cg"><a class="cl sosb" href="'+esc(telHref(e.phone2))+'">Notfall</a>'+waLink(e.phone2)+'<span class="cv">'+esc(e.phone2)+'</span><button class="cp" data-act="copy" data-v="'+esc(e.phone2)+'">Kopieren</button></div>');
+  if(e.phone) cg.push('<div class="cg"><a class="cl'+(isSos&&!e.phone2?' sosb':'')+'" href="'+esc(telHref(e.phone))+'">Anrufen</a>'+waLink(e.phone)+'<span class="cv">'+esc(e.phone)+'</span><button class="cp" data-act="copy" data-v="'+esc(e.phone)+'">Kopieren</button></div>');
   if(e.mail) cg.push('<div class="cg"><a class="cl" href="mailto:'+esc(e.mail)+'">E-Mail</a><span class="cv">'+esc(e.mail)+'</span><button class="cp" data-act="copy" data-v="'+esc(e.mail)+'">Kopieren</button></div>');
   return cg.join('');
 }
@@ -1527,7 +1669,7 @@ function entryHTML(e,showUnit){
     if(STEP[e.interval]) pills.push('<span class="pill inf">↻ '+esc(e.interval)+'</span>');
     extra='<div class="cg"><button class="btn small" data-act="serviced" data-id="'+esc(e.id)+'">Wartung erledigt</button>'+(e.phone?'<a class="cl" href="'+esc(telHref(e.phone))+'">Service anrufen</a><span class="cv">'+esc(e.phone)+'</span>':'')+'</div>';
   }
-  if(k==='contract'){ if(e.partner) meta.push('<span>'+esc(e.partner)+'</span>'); dt('bis ',e.end,true); if(e.notice) meta.push('<span>Kündigungsfrist: '+esc(e.notice)+'</span>'); if(e.cost!==''&&e.cost!=null) meta.push('<span>'+money(e.cost)+' / Jahr</span>'); }
+  if(k==='contract'){ if(e.partner) meta.push('<span>'+esc(e.partner)+'</span>'); dt('bis ',e.end,true); if(e.notice) meta.push('<span>Kündigungsfrist: '+esc(e.notice)+'</span>'); var nd0=noticeDate(e); if(nd0&&dayDiff(nd0)>=0) dt('kündigen bis ',nd0,true); if(e.cost!==''&&e.cost!=null) meta.push('<span>'+money(e.cost)+' / Jahr</span>'); }
   if(k==='appointment'){ if(e.date) dt('',e.date,true); if(e.time) meta.push('<span>'+esc(e.time)+' Uhr</span>'); if(e.place) meta.push('<span>'+esc(e.place)+'</span>'); if(e.who) meta.push('<span>'+esc(e.who)+'</span>'); }
   if(k==='damage'){
     dt('festgestellt ',e.date,false); if(e.firm) meta.push('<span>'+esc(e.firm)+'</span>'); if(e.cost!==''&&e.cost!=null) meta.push('<span>ca. '+money(e.cost)+'</span>');
@@ -1538,6 +1680,7 @@ function entryHTML(e,showUnit){
   }
   if((k==='task'||k==='damage') && e.hours!==''&&e.hours!=null&&Number(e.hours)>0){ pills.push('<span class="pill inf">'+hrs(e.hours)+' Std.'+(e.rep==='Nein'?' · nicht im Rapport':'')+'</span>'); }
   if(k==='log'){ dt('',e.date,false); if(e.hours!==''&&e.hours!=null) pills.push('<span class="pill inf">'+hrs(e.hours)+' Std.</span>'); if(e.material!==''&&e.material!=null) pills.push('<span class="pill">Material '+money(e.material)+'</span>'); }
+  if(k==='expense'){ dt('',e.date,false); if(e.firm) meta.push('<span>'+esc(e.firm)+'</span>'); if(e.amount!==''&&e.amount!=null) pills.push('<span class="pill kp k-expense">CHF '+chf(e.amount)+'</span>'); if(e.cat) pills.push('<span class="pill">'+esc(e.cat)+'</span>'); if(e.verr==='Nein') pills.push('<span class="pill">nicht verrechnet</span>'); if(!(e.photos&&e.photos.length)) pills.push('<span class="pill warn">ohne Quittung</span>'); }
   if(k==='meter'){
     dt('',e.date,false);
     pills.push('<span class="pill inf">'+Number(e.value).toLocaleString('de-CH')+(e.unit_?' '+esc(e.unit_):'')+'</span>');
@@ -1661,7 +1804,7 @@ function sheet(title,inner){
   m.innerHTML='<div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><header><div class="hd"><h2>'+esc(title)+'</h2></div><button class="btn small ghost" data-act="m-close">Schliessen</button></header>'+inner+'</div>';
   m.hidden=false;
 }
-var QUICK=['damage','task','log','meter','appointment','contact'];
+var QUICK=['damage','task','log','expense','meter','appointment','contact'];
 function openQuick(){
   sheet('Was möchtest du erfassen?','<div class="qgrid">'+QUICK.map(function(k){ return '<button class="qbtn" data-act="quick-k" data-k="'+k+'">'+kindTile(k)+KINDS[k].one+'</button>'; }).join('')+'</div>');
 }
@@ -1771,7 +1914,7 @@ function openUnitForm(u){
     }:null,
     delLabel:'STWG samt Einträgen löschen'});
 }
-var TODAY_KINDS={appointment:1,damage:1,log:1,meter:1};
+var TODAY_KINDS={appointment:1,damage:1,log:1,meter:1,expense:1};
 function openEntryForm(e,kind,opts){
   opts=opts||{};
   var kk=kind||e.kind, K=KINDS[kk], def={}, fields;
@@ -1784,7 +1927,7 @@ function openEntryForm(e,kind,opts){
   if(!e && S.house && S.nav==='units' && unitId===S.unitId && fields.some(function(f){ return f.k==='house'; })) def.house=S.house;
   if(needSel){ fields=[{k:'unitSel',l:'STWG',t:'select',o:S.units.map(function(u){ return [u.id,u.name]; }),full:1}].concat(fields); def.unitSel=S.units[0].id; }
   var un=unitById(unitId);
-  openForm({title:(e?K.one+' bearbeiten':'Neu: '+K.one), sub:(un&&S.units.length>1?un.name:''), kind:kk, fields:fields, values:e?e:def, photos:e?(e.photos||[]):[], extraHTML:((e&&(kk==='damage'||kk==='key'))?'<div style="margin:10px 0"><button class="btn" data-act="pdf-entry" data-id="'+esc(e.id)+'">'+(kk==='key'?'Schlüssel-Quittung als PDF':'Schadenmeldung als PDF')+'</button><p class="hint">Es wird der zuletzt gespeicherte Stand verwendet.</p></div>':'')+((e&&kk==='appointment'&&e.date)?'<div style="margin:10px 0"><button class="btn" data-act="ics-entry" data-id="'+esc(e.id)+'">In Kalender eintragen (Erinnerung 1 Tag vorher)</button><p class="hint">Es wird der zuletzt gespeicherte Stand eingetragen.</p></div>':''),
+  openForm({title:(e?K.one+' bearbeiten':'Neu: '+K.one), sub:(un&&S.units.length>1?un.name:''), kind:kk, fields:fields, values:e?e:def, photos:e?(e.photos||[]):[], extraHTML:((e&&(kk==='damage'||kk==='key'))?'<div style="margin:10px 0"><button class="btn" data-act="pdf-entry" data-id="'+esc(e.id)+'">'+(kk==='key'?'Schlüssel-Quittung als PDF':'Schadenmeldung als PDF')+'</button><p class="hint">Es wird der zuletzt gespeicherte Stand verwendet.</p></div>':'')+((e&&((kk==='appointment'&&e.date)||(kk==='asset'&&e.next)||(kk==='contract'&&e.end)))?'<div style="margin:10px 0"><button class="btn" data-act="ics-entry" data-id="'+esc(e.id)+'">'+(kk==='appointment'?'In Kalender eintragen (Erinnerung 1 Tag vorher)':kk==='asset'?'Wartung in Kalender eintragen':'Kündigungstermin in Kalender eintragen')+'</button><p class="hint">Es wird der zuletzt gespeicherte Stand eingetragen. Nach einer Änderung nochmals eintragen, das ersetzt den alten Eintrag.</p></div>':''),
     onSave:async function(v,photos){
       var id=e?e.id:newId(), uid=e?e.unit:(unitId||v.unitSel);
       delete v.unitSel;
@@ -2062,7 +2205,11 @@ document.addEventListener('click',function(ev){
   else if(a==='backup-file') exportBackup('file');
   else if(a==='backup-load') pickBackup();
   else if(a==='backup-ics') icsReminder();
-  else if(a==='quick-photo') quickPhoto();
+  else if(a==='quick-photo') quickPhoto('damage');
+  else if(a==='quick-receipt') quickPhoto('expense');
+  else if(a==='cost-open'){ KST.sel=(id&&unitById(id))?id:'mine'; costSheet(); }
+  else if(a==='cost-make') printHtml(costReportHtml(KST.sel,KST.y));
+  else if(a==='ics-all') exportAllIcs();
   else if(a==='sat-big'){ S.mapBig=!S.mapBig; S.mv=null; SATV.imgId=null; render(); }
   else if(a==='spruch'){ newSpruch(); render(); }
   else if(a==='fun-toggle'){ try{ localStorage.setItem('stwg-fun',funOn()?'0':'1'); }catch(e){} render(); }
