@@ -426,7 +426,7 @@ details.ivs{border:1px solid var(--line);border-radius:12px;padding:8px 12px}det
 'use strict';
 
 /* Versionsnummer: bei jedem Hochladen um 1 erhöhen, dann siehst du unten in der App, ob das Update angekommen ist. */
-var APPV='46';
+var APPV='47';
 
 /* ---------- Hilfsfunktionen ---------- */
 var $ = function(s, r){ return (r||document).querySelector(s); };
@@ -1290,7 +1290,7 @@ function bxSend(){
     var upd={bexioId:d.id,bexioNr:d.nr||'',updated:Date.now()};
     if(d.nr && d.nr!==e.nr){ upd.nr=d.nr; upd.title='Rechnung '+d.nr+' · '+(e.toName||''); }
     await saveDoc('entries',e.id,Object.assign({},e,upd));
-    sheet('An Bexio gesendet','<div class="note bxok">Die Rechnung ist in Bexio als Entwurf angelegt'+(d.nr?': <b>'+esc(d.nr)+'</b>':'')+'.</div><p class="hint">Jetzt in Bexio prüfen und mit QR-Rechnung versenden.</p><div class="actions"><a class="btn primary" href="'+bxLink(d.id)+'" target="_blank" rel="noopener">In Bexio öffnen</a><button class="btn" data-act="m-close">Schliessen</button></div>');
+    sheet('An Bexio gesendet','<div class="note bxok">Die Rechnung ist in Bexio als Entwurf angelegt'+(d.nr?': <b>'+esc(d.nr)+'</b>':'')+'.</div>'+(d.wanted&&d.nr&&d.wanted!==d.nr?'<p class="hint">Bexio hat die Nummer <b>'+esc(d.wanted)+'</b> nicht angenommen und selbst <b>'+esc(d.nr)+'</b> vergeben. Die Nummer kannst du im Entwurf in Bexio noch ändern.</p>':'')+'<p class="hint">Jetzt in Bexio prüfen und mit QR-Rechnung versenden.</p><div class="actions"><a class="btn primary" href="'+bxLink(d.id)+'" target="_blank" rel="noopener">In Bexio öffnen</a><button class="btn" data-act="m-close">Schliessen</button></div>');
   }).catch(function(err){ btn.disabled=false; out.innerHTML='<b>Nicht gesendet:</b> '+esc(bxErr(err))+(cid&&nc?'<br>Der neue Kontakt wurde bereits angelegt und wird beim nächsten Versuch angezeigt.':''); if(cid&&nc){ bxMapSet('ct',String(e.toName||'').toLowerCase(),cid); } });
 }
 function bexioTest(){
