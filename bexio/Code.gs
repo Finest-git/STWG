@@ -8,14 +8,16 @@
  *   createContact  neuen Kontakt anlegen
  *   createInvoice  Rechnung als ENTWURF anlegen (wird nicht versendet)
  *   invoiceStatus  Status (offen/bezahlt) der eigenen Rechnungen lesen
- * Löschen, Buchhaltung, Bank usw. sind nicht möglich.
+ *   backup…        Sicherung der App im Google-Drive-Ordner «STWG Sicherung»
+ *                  speichern, auflisten und zurückholen (nur in diesem Ordner)
+ * In Bexio sind Löschen, Buchhaltung, Bank usw. nicht möglich.
  *
  * Geheimnisse NICHT hier eintragen, sondern unter
  * Projekteinstellungen -> Skripteigenschaften:
  *   APP_PASSWORT  = langes Passwort (mind. 16 Zeichen), das gleiche wie in der App
  *   BEXIO_TOKEN   = Bexio Personal Access Token
  */
-var VERSION = 7;
+var VERSION = 8;
 var API = 'https://api.bexio.com';
 
 function doPost(e) {
@@ -31,6 +33,10 @@ function doPost(e) {
   if (String(req.pw || '') !== pw) {
     cache.put('fails', String(fails + 1), 3600);
     return out({ ok: false, error: 'Passwort falsch.' });
+  }
+  if (/^backup/.test(String(req.action))) {
+    try { return out(backup(req.action, req.data || {})); }
+    catch (err) { return out({ ok: false, error: String(err && err.message || err) }); }
   }
   var token = props.getProperty('BEXIO_TOKEN');
   if (req.action === 'ping' && !token) return out({ ok: true, version: VERSION, google: true, bexio: 'kein Token hinterlegt' });
@@ -214,4 +220,68 @@ function invoiceStatus(token, d) {
     if (list.length < 500) break;
   }
   return { ok: true, invoices: res };
+}
+
+// ---------- Sicherung auf Google Drive ----------
+// Ordner «STWG Sicherung»: täglich eine Datei stwg-sicherung-JJJJ-MM-TT.json (die letzten 60 bleiben),
+// Unterordner «Fotos»: jedes Foto einmal als eigene Datei.
+var KEEP = 60;
+function bkFolder(key, name, parent) {
+  var props = PropertiesService.getScriptProperties(), id = props.getProperty(key);
+  if (id) { try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (x) {} }
+  var f2 = parent ? parent.createFolder(name) : DriveApp.createFolder(name);
+  props.setProperty(key, f2.getId());
+  return f2;
+}
+function bkRoot() { return bkFolder('BK_ORDNER', 'STWG Sicherung'); }
+function bkPhotos() { return bkFolder('BK_FOTOS', 'Fotos', bkRoot()); }
+function bkFiles(folder) { var it = folder.getFiles(), a = []; while (it.hasNext()) a.push(it.next()); return a; }
+function bkName(n) { n = String(n || ''); if (!/^stwg-sicherung-\d{4}-\d{2}-\d{2}\.json$/.test(n)) throw new Error('Ungültiger Dateiname.'); return n; }
+function bkId(id) { id = String(id || ''); if (!/^[\w-]{1,60}$/.test(id)) throw new Error('Ungültige Foto-ID.'); return id; }
+
+function backup(action, d) {
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    if (action === 'backupSave') {
+      var json = String(d.json || '');
+      if (json.indexOf('"app":"stwg-verwaltung"') < 0) throw new Error('Keine Sicherung der App.');
+      var root = bkRoot(), name = 'stwg-sicherung-' + Utilities.formatDate(new Date(), 'Europe/Zurich', 'yyyy-MM-dd') + '.json';
+      var files = bkFiles(root).filter(function (f) { return /^stwg-sicherung-.*\.json$/.test(f.getName()); });
+      files.forEach(function (f) { if (f.getName() === name) f.setTrashed(true); });
+      root.createFile(name, json, 'application/json');
+      files = files.filter(function (f) { return f.getName() !== name; })
+        .sort(function (a, b) { return a.getName() < b.getName() ? 1 : -1; });
+      files.slice(KEEP - 1).forEach(function (f) { f.setTrashed(true); });
+      return { ok: true, name: name, size: json.length };
+    }
+    if (action === 'backupPhotoList') {
+      return { ok: true, ids: bkFiles(bkPhotos()).map(function (f) { return f.getName().replace(/\.txt$/, ''); }) };
+    }
+    if (action === 'backupPhoto') {
+      var id = bkId(d.id), data = String(d.data || '');
+      if (!/^data:image\/[\w.+-]+;base64,/.test(data)) throw new Error('Kein Bild.');
+      var ph = bkPhotos();
+      if (!ph.getFilesByName(id + '.txt').hasNext()) ph.createFile(id + '.txt', data, 'text/plain');
+      return { ok: true };
+    }
+    if (action === 'backupList') {
+      return { ok: true, files: bkFiles(bkRoot()).filter(function (f) { return /^stwg-sicherung-.*\.json$/.test(f.getName()); })
+        .map(function (f) { return { name: f.getName(), size: f.getSize() }; })
+        .sort(function (a, b) { return a.name < b.name ? 1 : -1; }) };
+    }
+    if (action === 'backupGet') {
+      var it = bkRoot().getFilesByName(bkName(d.name));
+      if (!it.hasNext()) throw new Error('Sicherung nicht gefunden.');
+      return { ok: true, json: it.next().getBlob().getDataAsString() };
+    }
+    if (action === 'backupPhotoGet') {
+      var ph2 = bkPhotos(), res = {};
+      (d.ids || []).slice(0, 20).forEach(function (x) {
+        var i2 = ph2.getFilesByName(bkId(x) + '.txt');
+        if (i2.hasNext()) res[x] = i2.next().getBlob().getDataAsString();
+      });
+      return { ok: true, photos: res };
+    }
+    throw new Error('Unbekannte Aktion.');
+  } finally { lock.releaseLock(); }
 }
