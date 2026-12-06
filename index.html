@@ -425,7 +425,7 @@ details.ivs{border:1px solid var(--line);border-radius:12px;padding:8px 12px}det
 'use strict';
 
 /* Versionsnummer: bei jedem Hochladen um 1 erhöhen, dann siehst du unten in der App, ob das Update angekommen ist. */
-var APPV='41';
+var APPV='42';
 
 /* ---------- Hilfsfunktionen ---------- */
 var $ = function(s, r){ return (r||document).querySelector(s); };
@@ -1198,6 +1198,26 @@ function openLook(){
     (nd?'<div class="lkg"><b>Akzentfarbe</b><div class="lkr">'+ACC.map(function(x){ return opt('look-a',x[0],a,x[1],x[2]); }).join('')+'</div><p class="hint">Gilt für Knöpfe, Kopfbereich und PDFs.</p></div>':'<p class="hint">Die Akzentfarbe gibt es im neuen Design.</p>'));
 }
 applyLook();
+function bxCfg(){ try{ return JSON.parse(localStorage.getItem('stwg-bexio')||'{}'); }catch(e){ return {}; } }
+function openBexio(){
+  var c=bxCfg();
+  sheet('Bexio-Verbindung','<p class="hint">Die App spricht über deinen eigenen Zwischendienst (Google Apps Script) mit Bexio. Die Anleitung findest du im GitHub-Projekt unter <b>bexio/ANLEITUNG.md</b>.</p>'+
+    '<div class="fields"><div class="fld full"><label for="bx-url">Web-App-URL</label><input id="bx-url" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(c.url||'')+'"></div>'+
+    '<div class="fld full"><label for="bx-pw">Passwort (APP_PASSWORT)</label><input id="bx-pw" type="password" autocomplete="off" value="'+esc(c.pw||'')+'"></div></div>'+
+    '<div class="actions"><button class="btn primary" data-act="bx-test">Speichern &amp; Verbindung testen</button></div><div id="bx-res" class="hint" aria-live="polite"></div>'+
+    '<p class="hint">Passwort und Adresse bleiben nur auf diesem Gerät. Dein Bexio-Token ist nie in der App, nur im Google-Skript.</p>');
+}
+function bexioTest(){
+  var url=$('#bx-url').value.trim(), pw=$('#bx-pw').value, out=$('#bx-res');
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)){ out.textContent='Bitte die Web-App-URL von Google einfügen (endet mit /exec).'; return; }
+  if(pw.length<16){ out.textContent='Das Passwort muss mindestens 16 Zeichen haben.'; return; }
+  try{ localStorage.setItem('stwg-bexio',JSON.stringify({url:url,pw:pw})); }catch(e){}
+  out.textContent='Teste Verbindung …';
+  fetch(url,{method:'POST',body:JSON.stringify({pw:pw,action:'ping'})}).then(function(r){ return r.json(); }).then(function(d){
+    if(!d.ok){ out.innerHTML='<b>Google: verbunden</b>, aber: '+esc(d.error||'Fehler'); return; }
+    out.innerHTML='<b>Google: verbunden ✓</b><br><b>Bexio: '+(d.bexio==='ok'?'verbunden ✓':esc(d.bexio))+'</b>'+(d.konten&&d.konten.length?'<br>Ertragskonten:<br>'+d.konten.map(esc).join('<br>'):'');
+  }).catch(function(){ out.innerHTML='<b>Keine Verbindung zu Google.</b> Prüfe die URL, ob «Zugriff: Jeder» gewählt ist und ob du online bist.'; });
+}
 function funOn(){ try{ return localStorage.getItem('stwg-fun')!=='0'; }catch(e){ return true; } }
 function dayIdx(){ var d=new Date(); return Math.floor((d-new Date(d.getFullYear(),0,0))/864e5); }
 function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
@@ -1693,7 +1713,7 @@ function backupFooter(){
   var last=0; try{ last=+localStorage.getItem(LASTBK)||0; }catch(e){}
   var t=last?new Date(last).toLocaleDateString('de-CH')+' '+new Date(last).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'}):'noch nie';
   return '<p class="hint" style="text-align:center;font-size:12.5px;margin:22px 0 8px">Daten nur auf diesem Gerät · letzte Sicherung: '+t+'<br>'+
-   '<button class="linkbtn" data-act="backup-file">Als Datei</button> · <button class="linkbtn" data-act="backup-load">Laden</button> · <button class="linkbtn" data-act="report-pdf">Als PDF</button> · <button class="linkbtn" data-act="month-open">Monatsrapport</button> · <button class="linkbtn" data-act="cost-open">Kosten</button> · <button class="linkbtn" data-act="ics-all">Wartungen &amp; Verträge in Kalender</button> · <button class="linkbtn" data-act="done-open">Erledigt</button> · <button class="linkbtn" data-act="backup-ics">Freitags-Erinnerung (Kalender)</button> · <button class="linkbtn" data-act="look-open">Design</button> · <button class="linkbtn" data-act="fun-toggle">Sprüche '+(funOn()?'aus':'an')+'</button><br><span style="opacity:.7">Version '+APPV+'</span></p>';
+   '<button class="linkbtn" data-act="backup-file">Als Datei</button> · <button class="linkbtn" data-act="backup-load">Laden</button> · <button class="linkbtn" data-act="report-pdf">Als PDF</button> · <button class="linkbtn" data-act="month-open">Monatsrapport</button> · <button class="linkbtn" data-act="cost-open">Kosten</button> · <button class="linkbtn" data-act="ics-all">Wartungen &amp; Verträge in Kalender</button> · <button class="linkbtn" data-act="done-open">Erledigt</button> · <button class="linkbtn" data-act="backup-ics">Freitags-Erinnerung (Kalender)</button> · <button class="linkbtn" data-act="look-open">Design</button> · <button class="linkbtn" data-act="bx-open">Bexio</button> · <button class="linkbtn" data-act="fun-toggle">Sprüche '+(funOn()?'aus':'an')+'</button><br><span style="opacity:.7">Version '+APPV+'</span></p>';
 }
 function icsReminder(){
   var d=new Date(); d.setHours(16,0,0,0); while(d.getDay()!==5||d<=new Date()) d.setDate(d.getDate()+1);
@@ -2518,6 +2538,8 @@ document.addEventListener('click',function(ev){
   else if(a==='sat-big'){ S.mapBig=!S.mapBig; S.mv=null; SATV.imgId=null; render(); }
   else if(a==='spruch'){ newSpruch(); render(); }
   else if(a==='look-open') openLook();
+  else if(a==='bx-open') openBexio();
+  else if(a==='bx-test') bexioTest();
   else if(a==='look-d') lookSet('design',id);
   else if(a==='look-t') lookSet('theme',id);
   else if(a==='look-a') lookSet('accent',id);
