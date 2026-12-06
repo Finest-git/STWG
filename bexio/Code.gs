@@ -7,6 +7,7 @@
  *   findContact    Kontakte nach Name suchen
  *   createContact  neuen Kontakt anlegen
  *   createInvoice  Rechnung als ENTWURF anlegen (wird nicht versendet)
+ *   invoiceStatus  Status (offen/bezahlt) der eigenen Rechnungen lesen
  * Löschen, Buchhaltung, Bank usw. sind nicht möglich.
  *
  * Geheimnisse NICHT hier eintragen, sondern unter
@@ -14,7 +15,7 @@
  *   APP_PASSWORT  = langes Passwort (mind. 16 Zeichen), das gleiche wie in der App
  *   BEXIO_TOKEN   = Bexio Personal Access Token
  */
-var VERSION = 6;
+var VERSION = 7;
 var API = 'https://api.bexio.com';
 
 function doPost(e) {
@@ -43,6 +44,7 @@ function doPost(e) {
       case 'findContact': return out(findContact(token, d));
       case 'createContact': return out(createContact(token, d));
       case 'createInvoice': return out(createInvoice(token, d));
+      case 'invoiceStatus': return out(invoiceStatus(token, d));
     }
     return out({ ok: false, error: 'Unbekannte Aktion.' });
   } catch (err) {
@@ -194,4 +196,22 @@ function nextNr(token) {
   var s = String(max + 1);
   while (s.length < len) s = '0' + s;
   return pre + s;
+}
+
+// Status der angefragten Rechnungen (nur lesen). Bexio-Status: 7 Entwurf, 8 Offen,
+// 9 Bezahlt, 16 Teilbezahlt, 19 Storniert; andere gelten als offen.
+var STATUS = { 7: 'Entwurf', 8: 'Offen', 9: 'Bezahlt', 16: 'Teilbezahlt', 19: 'Storniert' };
+function invoiceStatus(token, d) {
+  var want = {}, left = 0, res = {};
+  (d.ids || []).slice(0, 500).forEach(function (id) { id = Math.floor(Number(id)); if (id > 0 && !want[id]) { want[id] = 1; left++; } });
+  for (var off = 0; off < 3000 && left > 0; off += 500) {
+    var list = bx(token, 'get', '/2.0/kb_invoice?order_by=id_desc&limit=500&offset=' + off) || [];
+    list.forEach(function (r) {
+      if (!want[r.id] || res[r.id]) return;
+      left--;
+      res[r.id] = { nr: r.document_nr, status: STATUS[r.kb_item_status_id] || 'Offen', total: r.total, offen: r.total_remaining_payments };
+    });
+    if (list.length < 500) break;
+  }
+  return { ok: true, invoices: res };
 }

@@ -426,7 +426,7 @@ details.ivs{border:1px solid var(--line);border-radius:12px;padding:8px 12px}det
 'use strict';
 
 /* Versionsnummer: bei jedem Hochladen um 1 erhöhen, dann siehst du unten in der App, ob das Update angekommen ist. */
-var APPV='47';
+var APPV='48';
 
 /* ---------- Hilfsfunktionen ---------- */
 var $ = function(s, r){ return (r||document).querySelector(s); };
@@ -636,7 +636,7 @@ function isOpen(e){
   if(e.kind==='task') return e.status!=='Erledigt';
   if(e.kind==='damage') return e.status!=='Behoben';
   if(e.kind==='appointment') return e.status!=='Erledigt' && e.status!=='Abgesagt';
-  if(e.kind==='invoice') return e.status!=='Bezahlt';
+  if(e.kind==='invoice') return e.status!=='Bezahlt' && e.status!=='Storniert';
   return true;
 }
 function eDate(e){ var K=KINDS[e.kind]; return (K && K.date && e[K.date])||''; }
@@ -1209,7 +1209,28 @@ function openBexio(){
     '<p class="hint">Passwort und Adresse bleiben nur auf diesem Gerät. Dein Bexio-Token ist nie in der App, nur im Google-Skript.</p>');
 }
 function bxLink(id){ return 'https://office.bexio.com/index.php/kb_invoice/show/id/'+encodeURIComponent(id); }
-function bxErr(err){ var m=String(err&&err.message||err); return /Unbekannte Aktion/.test(m)?'Das Google-Skript ist noch die Testversion. Bitte das neue Skript (bexio/Code.gs) bei Google einfügen und neu bereitstellen – siehe Anleitung, Teil E.':m; }
+function bxErr(err){ var m=String(err&&err.message||err); return /Unbekannte Aktion/.test(m)?'Das Google-Skript ist veraltet. Bitte das neue Skript (bexio/Code.gs) bei Google einfügen und neu bereitstellen – siehe Anleitung, Teil E.':m; }
+/* Abgleich: Status der an Bexio gesendeten Rechnungen holen (offen, bezahlt, storniert) */
+var BXSYNC=0;
+function bxSync(silent){
+  if(!bxCfg().url) return;
+  if(silent && Date.now()-BXSYNC<10*60000) return;
+  var inv=local.entries.filter(function(e){ return e.kind==='invoice' && e.bexioId; });
+  if(!inv.length){ if(!silent) toast('Noch keine Rechnung an Bexio gesendet.'); return; }
+  BXSYNC=Date.now(); if(!silent) toast('Gleiche mit Bexio ab …');
+  bxCall('invoiceStatus',{ids:inv.map(function(e){ return e.bexioId; })}).then(async function(d){
+    var m=d.invoices||{}, n=0, paid=0, miss=0;
+    for(var i=0;i<inv.length;i++){
+      var e=inv[i], r=m[e.bexioId]; if(!r){ miss++; continue; }
+      var st=r.status==='Entwurf'?(e.status==='Bezahlt'?'Offen':e.status||'Offen'):r.status, upd={};
+      if(st!==e.status){ upd.status=st; if(st==='Bezahlt') paid++; }
+      var of=st==='Teilbezahlt'?Number(r.offen)||0:0; if((e.bxOffen||0)!==of) upd.bxOffen=of;
+      if(r.nr && r.nr!==e.bexioNr){ upd.bexioNr=r.nr; upd.nr=r.nr; upd.title='Rechnung '+r.nr+' · '+(e.toName||''); }
+      if(Object.keys(upd).length){ n++; upd.updated=Date.now(); await saveDoc('entries',e.id,Object.assign({},e,upd)); }
+    }
+    if(!silent||n) toast(n?('Bexio-Abgleich: '+n+' Rechnung'+(n>1?'en':'')+' aktualisiert'+(paid?', '+paid+' bezahlt':'')+'.'):'Bexio-Abgleich: alles aktuell.'+(miss?' '+miss+' in Bexio nicht gefunden (gelöscht?).':''));
+  }).catch(function(err){ BXSYNC=0; if(!silent) toast('Bexio-Abgleich: '+bxErr(err)); });
+}
 function bxCall(action,data){
   var c=bxCfg(); if(!c.url||!c.pw) return Promise.reject(new Error('Bexio ist noch nicht eingerichtet (unten auf der Startseite «Bexio»).'));
   return fetch(c.url,{method:'POST',body:JSON.stringify({pw:c.pw,action:action,data:data||{}})})
@@ -1505,7 +1526,7 @@ function openInvoice(e,uid){
     fld('iv-nr','Rechnungs-Nr.','<input id="iv-nr" type="text" value="'+esc(v.nr||'')+'"'+(bxOn?' placeholder="wird von Bexio vergeben"':'')+'>')+
     fld('iv-date','Rechnungsdatum','<input id="iv-date" type="date" value="'+esc(v.date||ymd())+'">')+
     fld('iv-due','Zahlbar bis','<input id="iv-due" type="date" value="'+esc(v.due||'')+'">')+
-    fld('iv-status','Status','<select id="iv-status">'+['Offen','Bezahlt'].map(function(x){ return '<option'+(x===v.status?' selected':'')+'>'+x+'</option>'; }).join('')+'</select>')+
+    fld('iv-status','Status','<select id="iv-status">'+['Offen','Teilbezahlt','Bezahlt','Storniert'].map(function(x){ return '<option'+(x===v.status?' selected':'')+'>'+x+'</option>'; }).join('')+'</select>')+
     '</div><h3 class="rp-h3">Positionen</h3><div class="ivlines" id="ivlines">'+INV.lines.map(invLineHTML).join('')+'</div>'+
     '<div class="actions"><button class="btn small" data-act="iv-add">+ Position</button><button class="btn small" data-act="iv-add-h">+ Arbeitsstunden'+(rt?' (CHF '+chf(rt)+')':'')+'</button><button class="btn small" data-act="iv-add-m">+ Material</button></div>'+
     '<div class="fields" style="margin-top:12px">'+fld('iv-vat','MWST in % (leer = ohne)','<input id="iv-vat" type="number" inputmode="decimal" step="any" min="0" value="'+esc(v.vat==null?'':v.vat)+'" placeholder="z. B. 8.1">')+'</div>'+
@@ -1959,7 +1980,7 @@ function sectionView(u){
   var k=S.sec, K=KINDS[k];
   var all=S.entries.filter(function(e){ return e.unit===u.id && e.kind===k; });
   var h='<div class="crumb"><button class="btn small ghost" data-act="sec-back">‹ '+esc(u.name)+'</button></div>'+
-    '<header class="top"><div><h1>'+K.label+'</h1></div><div class="actions">'+(k==='task'?'<button class="btn" data-act="tpl-open">Vorlagen</button>':'')+'<button class="btn primary" data-act="new-entry">+ '+K.one+'</button></div></header>';
+    '<header class="top"><div><h1>'+K.label+'</h1></div><div class="actions">'+(k==='invoice'&&bxCfg().url?'<button class="btn" data-act="bx-sync">Bexio-Abgleich</button>':'')+(k==='task'?'<button class="btn" data-act="tpl-open">Vorlagen</button>':'')+'<button class="btn primary" data-act="new-entry">+ '+K.one+'</button></div></header>';
   if(u.houses && u.houses.length && HOUSE_KINDS[k]){
     h+='<div class="hchips" role="group" aria-label="Haus wählen"><button class="hchip" aria-pressed="'+(!S.house)+'" data-act="house" data-id="">Alle Häuser</button>'+
       u.houses.map(function(x){ return '<button class="hchip" aria-pressed="'+(S.house===x.id)+'" data-act="house" data-id="'+esc(x.id)+'">'+esc(x.name)+'</button>'; }).join('')+'</div>';
@@ -2031,7 +2052,7 @@ function entryHTML(e,showUnit){
   }
   if((k==='task'||k==='damage') && e.hours!==''&&e.hours!=null&&Number(e.hours)>0){ pills.push('<span class="pill inf">'+hrs(e.hours)+' Std.'+(e.rep==='Nein'?' · nicht im Rapport':'')+'</span>'); }
   if(k==='log'){ dt('',e.date,false); if(e.hours!==''&&e.hours!=null) pills.push('<span class="pill inf">'+hrs(e.hours)+' Std.</span>'); if(e.material!==''&&e.material!=null) pills.push('<span class="pill">Material '+money(e.material)+'</span>'); }
-  if(k==='invoice'){ if(e.toName) meta.push('<span class="hn">'+esc(e.toName)+'</span>'); dt('',e.date,false); if(e.status!=='Bezahlt'&&e.due) dt('zahlbar bis ',e.due,true); pills.push('<span class="pill kp k-invoice">CHF '+chf(e.total)+'</span>'); pills.push('<span class="pill '+(e.status==='Bezahlt'?'good':'warn')+'">'+esc(e.status||'Offen')+'</span>'); if(e.bexioId) pills.push('<span class="pill">Bexio'+(e.bexioNr?' '+esc(e.bexioNr):'')+'</span>'); }
+  if(k==='invoice'){ if(e.toName) meta.push('<span class="hn">'+esc(e.toName)+'</span>'); dt('',e.date,false); if(e.status!=='Bezahlt'&&e.due) dt('zahlbar bis ',e.due,true); pills.push('<span class="pill kp k-invoice">CHF '+chf(e.total)+'</span>'); pills.push('<span class="pill '+(e.status==='Bezahlt'?'good':e.status==='Storniert'?'':'warn')+'">'+esc(e.status||'Offen')+(e.status==='Teilbezahlt'&&e.bxOffen?' · noch CHF '+chf(e.bxOffen):'')+'</span>'); if(e.bexioId) pills.push('<span class="pill">Bexio'+(e.bexioNr?' '+esc(e.bexioNr):'')+'</span>'); }
   if(k==='expense'){ dt('',e.date,false); if(e.firm) meta.push('<span>'+esc(e.firm)+'</span>'); if(e.amount!==''&&e.amount!=null) pills.push('<span class="pill kp k-expense">CHF '+chf(e.amount)+'</span>'); if(e.cat) pills.push('<span class="pill">'+esc(e.cat)+'</span>'); if(e.verr==='Nein') pills.push('<span class="pill">nicht verrechnet</span>'); if(!(e.photos&&e.photos.length)) pills.push('<span class="pill warn">ohne Quittung</span>'); }
   if(k==='meter'){
     dt('',e.date,false);
@@ -2663,7 +2684,8 @@ document.addEventListener('click',function(ev){
   else if(a==='load-example') loadExample().catch(function(){ toast('Beispiel konnte nicht geladen werden.'); });
   else if(a==='open-unit'){ S.nav='units'; S.unitId=id; S.sec=null; S.house=''; S.showDone=false; render(); window.scrollTo(0,0); }
   else if(a==='back'){ S.unitId=null; S.sec=null; render(); window.scrollTo(0,0); }
-  else if(a==='open-sec'){ S.sec=k; S.showDone=false; render(); window.scrollTo(0,0); }
+  else if(a==='open-sec'){ S.sec=k; S.showDone=false; render(); window.scrollTo(0,0); if(k==='invoice') bxSync(true); }
+  else if(a==='bx-sync'){ bxSync(false); }
   else if(a==='sec-back'){ S.sec=null; render(); window.scrollTo(0,0); }
   else if(a==='house'){ S.house=id||''; render(); }
   else if(a==='edit-unit') openUnitForm(unitById(S.unitId));
