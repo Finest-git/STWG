@@ -1,7 +1,7 @@
 # Bexio-Anbindung mit Google Apps Script (ca. 10 Minuten, am PC)
 
 Das Skript erlaubt der App nur: Konten/MWST/Einheiten lesen, Kontakte suchen und anlegen,
-Rechnungen als **Entwurf** anlegen. Löschen, Buchhaltung, Bank usw. sind nicht möglich.
+Rechnungen als **Entwurf** anlegen und den Zahlungsstatus der eigenen Rechnungen lesen. Löschen, Buchhaltung, Bank usw. sind nicht möglich.
 
 Wer schon eingerichtet hat und nur das neue Skript braucht: direkt zu **Teil E**.
 
@@ -60,6 +60,11 @@ Wer schon eingerichtet hat und nur das neue Skript braucht: direkt zu **Teil E**
 vorhandenen Rechnungsnummer und schickt die nächste mit, z. B. nach RE-00164 die RE-00165.
 Gelöschte Entwürfe hinterlassen so keine Lücke. Auch Rechnungen, die direkt in Bexio
 geschrieben werden (z. B. vom Geschäftspartner), werden berücksichtigt.
+
+## G. Bezahlt-Abgleich (ab Skript-Version 7)
+Beim Öffnen von **Rechnungen** in einer Liegenschaft fragt die App Bexio nach dem Status
+der gesendeten Rechnungen (höchstens alle 10 Minuten), oder sofort mit **Bexio-Abgleich**.
+Was in Bexio bezahlt, teilbezahlt oder storniert ist, wird in der App übernommen.
 
 ## Sicherheit
 - Google-Konto mit **Zwei-Faktor-Anmeldung** schützen.

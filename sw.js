@@ -3,7 +3,7 @@
      Kommt in dieser Zeit nichts (Keller, Tiefgarage, schlechter Empfang), startet die gespeicherte Version.
    - Bilder und übrige Dateien kommen sofort aus dem Speicher und werden im Hintergrund aktualisiert.
    Dadurch muss CACHE nicht mehr bei jedem Update geändert werden. */
-const CACHE='stwg-v33';
+const CACHE='stwg-v34';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./karte.webp','./kopf.webp','./logo.png'];
 const TIMEOUT=3000;
 
