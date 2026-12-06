@@ -78,6 +78,7 @@ html.nd body.printing #report h2{color:var(--acc);border-bottom-color:var(--acc)
 html.nd body.printing #report .rp-t th{background:color-mix(in srgb,var(--acc) 12%,#fff);color:var(--acc);border-bottom-color:var(--acc)}
 html.nd body.printing #report .iv-pay{border-top-color:var(--acc)}
 /* Design-Blatt */
+.bxc{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line2);border-radius:12px;cursor:pointer;font-weight:700}.bxc small{display:block;font-weight:500;color:var(--muted)}.bxc input{margin-top:4px}.bxl{display:flex;flex-direction:column;gap:8px}.bxok a{color:inherit}
 .lkg{display:flex;flex-direction:column;gap:8px}.lkg>b{font-size:14px}
 .lkr{display:flex;flex-wrap:wrap;gap:8px}
 .lkb{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--surface);font-weight:700;font-size:14.5px;cursor:pointer}
@@ -425,7 +426,7 @@ details.ivs{border:1px solid var(--line);border-radius:12px;padding:8px 12px}det
 'use strict';
 
 /* Versionsnummer: bei jedem Hochladen um 1 erhöhen, dann siehst du unten in der App, ob das Update angekommen ist. */
-var APPV='42';
+var APPV='43';
 
 /* ---------- Hilfsfunktionen ---------- */
 var $ = function(s, r){ return (r||document).querySelector(s); };
@@ -936,7 +937,7 @@ async function mapFile(file){
     S.mv=null; toast('Kartenbild gespeichert. Jetzt Liegenschaften platzieren.'); render();
   }catch(e){ toast('Das Bild konnte nicht gespeichert werden.'); }
 }
-document.addEventListener('change',function(ev){ var t=ev.target; if(t && t.id==='mapfile' && t.files && t.files[0]){ mapFile(t.files[0]); t.value=''; } });
+document.addEventListener('change',function(ev){ var t=ev.target; if(t && t.name==='bxc'){ var nw=$('#bx-new'); if(nw) nw.hidden=t.value!=='new'; } if(t && t.id==='bx-type'){ var f=$('#bx-first'); if(f) f.closest('.fld').hidden=t.value==='firma'; } if(t && t.id==='mapfile' && t.files && t.files[0]){ mapFile(t.files[0]); t.value=''; } });
 
 /* ---------- Auswertungen ---------- */
 function hrs(n){ return Number(n||0).toLocaleString('de-CH',{maximumFractionDigits:2}); }
@@ -1207,11 +1208,95 @@ function openBexio(){
     '<div class="actions"><button class="btn primary" data-act="bx-test">Speichern &amp; Verbindung testen</button></div><div id="bx-res" class="hint" aria-live="polite"></div>'+
     '<p class="hint">Passwort und Adresse bleiben nur auf diesem Gerät. Dein Bexio-Token ist nie in der App, nur im Google-Skript.</p>');
 }
+function bxLink(id){ return 'https://office.bexio.com/index.php/kb_invoice/show/id/'+encodeURIComponent(id); }
+function bxErr(err){ var m=String(err&&err.message||err); return /Unbekannte Aktion/.test(m)?'Das Google-Skript ist noch die Testversion. Bitte das neue Skript (bexio/Code.gs) bei Google einfügen und neu bereitstellen – siehe Anleitung, Teil E.':m; }
+function bxCall(action,data){
+  var c=bxCfg(); if(!c.url||!c.pw) return Promise.reject(new Error('Bexio ist noch nicht eingerichtet (unten auf der Startseite «Bexio»).'));
+  return fetch(c.url,{method:'POST',body:JSON.stringify({pw:c.pw,action:action,data:data||{}})})
+    .then(function(r){ return r.json(); },function(){ throw new Error('Keine Verbindung zu Google. Bist du online?'); })
+    .then(function(d){ if(!d||!d.ok) throw new Error(d&&d.error||'Unbekannter Fehler'); return d; });
+}
+var BXM=null, BXS=null;
+function bxMeta(){ return BXM?Promise.resolve(BXM):bxCall('meta').then(function(d){ BXM=d; return d; }); }
+function bxMap(k){ try{ return JSON.parse(localStorage.getItem('stwg-bx-'+k)||'{}'); }catch(e){ return {}; } }
+function bxMapSet(k,key,val){ var m=bxMap(k); m[key]=val; try{ localStorage.setItem('stwg-bx-'+k,JSON.stringify(m)); }catch(e){} }
+var BXACC={'3410':'SCA (ich)','3400':'NST (Geschäftspartner)','3430':'FF (flims finest GmbH)'};
+function bxParse(e){
+  var w=String(e.toName||'').trim().split(/\s+/), last=w.length>1?w.pop():(w[0]||''), first=w.join(' ');
+  var parts=String(e.toAddr||'').split(/\n|,/).map(function(x){ return x.trim(); }).filter(Boolean), zip='', city='', street='';
+  for(var i=0;i<parts.length;i++){ var m=parts[i].match(/^(?:CH-)?(\d{4})\s+(.+)$/); if(m){ zip=m[1]; city=m[2]; for(var j=i-1;j>=0;j--){ if(/\d/.test(parts[j])&&!/Zi\b|OG\b|EG\b|UG\b|DG\b/.test(parts[j])){ street=parts[j]; break; } } if(!street&&i>0) street=parts[i-1]; break; } }
+  return {first:first,last:last,street:street,zip:zip,city:city};
+}
+function openBxSend(id){
+  var e=entryById(id); if(!e) return;
+  sheet('An Bexio senden','<p class="hint">Lade Konten und Kontakte aus Bexio …</p>');
+  Promise.all([bxMeta(),bxCall('findContact',{q:e.toName})]).then(function(r){
+    if($('#modal').hidden) return; bxSendForm(e,r[0],r[1].contacts||[]);
+  }).catch(function(err){ if(!$('#modal').hidden) sheet('An Bexio senden','<div class="note">'+esc(bxErr(err))+'</div>'); });
+}
+function bxSendForm(e,meta,contacts){
+  BXS={id:e.id,meta:meta};
+  var u=unitById(e.unit), owner=e.to?entryById(e.to):null, known=(owner&&owner.bexioContact)||bxMap('ct')[String(e.toName||'').toLowerCase()]||null;
+  if(known && !contacts.some(function(c){ return c.id===known; })) contacts.unshift({id:known,name:e.toName+' (bereits verknüpft)',addr:''});
+  var pre=known||(contacts.length===1&&contacts[0].name.toLowerCase()===String(e.toName||'').toLowerCase()?contacts[0].id:(contacts.length?null:'new'));
+  var accPre=bxMap('acc')[e.unit]||'';
+  var top=meta.accounts.filter(function(a){ return BXACC[a.no]; }).sort(function(a,b){ return ['3410','3400','3430'].indexOf(a.no)-['3410','3400','3430'].indexOf(b.no); }), rest=meta.accounts.filter(function(a){ return !BXACC[a.no]; });
+  var opt=function(a){ return '<option value="'+a.id+'"'+(String(a.id)===String(accPre)?' selected':'')+'>'+esc(a.no+' · '+(BXACC[a.no]||a.name))+'</option>'; };
+  var vat=Number(e.vat)||0, tm=meta.taxes.filter(function(t){ return Math.abs(t.value-vat)<0.001; })[0];
+  var taxSel=vat?(tm?String(tm.id):''):'0';
+  var pf=bxParse(e), fld=function(id,l,inp,full,hid){ return '<div class="fld'+(full?' full':'')+'"'+(hid?' hidden':'')+'><label for="'+id+'">'+l+'</label>'+inp+'</div>'; };
+  var h=(e.bexioId?'<div class="note">Diese Rechnung wurde schon an Bexio gesendet'+(e.bexioNr?' ('+esc(e.bexioNr)+')':'')+'. Nochmals senden legt eine <b>zweite</b> Rechnung an.</div>':'')+
+    '<p class="hint" style="margin-top:-8px">Rechnung '+esc(e.nr||'')+' · '+esc(e.toName||'')+' · CHF '+chf(e.total)+(u?' · '+esc(u.name):'')+'</p>'+
+    '<div class="fields">'+fld('bx-acc','Zugeteilt an (Ertragskonto) *','<select id="bx-acc"><option value="">Bitte wählen …</option>'+top.map(opt).join('')+(rest.length?'<optgroup label="Weitere Konten">'+rest.map(opt).join('')+'</optgroup>':'')+'</select>',1)+
+    fld('bx-tax','MWST *','<select id="bx-tax"><option value="">Bitte wählen …</option><option value="0"'+(taxSel==='0'?' selected':'')+'>Ohne MWST</option>'+meta.taxes.map(function(t){ return '<option value="'+t.id+'"'+(String(t.id)===taxSel?' selected':'')+'>'+esc(t.name+(isFinite(t.value)?' ('+t.value+'%)':''))+'</option>'; }).join('')+'</select>',1)+'</div>'+
+    '<h3 class="rp-h3">Kontakt in Bexio</h3><div class="bxl">'+contacts.map(function(c){ return '<label class="bxc"><input type="radio" name="bxc" value="'+c.id+'"'+(String(pre)===String(c.id)?' checked':'')+'><span>'+esc(c.name)+(c.addr?'<small>'+esc(c.addr)+'</small>':'')+'</span></label>'; }).join('')+
+    '<label class="bxc"><input type="radio" name="bxc" value="new"'+(pre==='new'?' checked':'')+'><span>Neuen Kontakt anlegen</span></label></div>'+
+    '<div class="fields" id="bx-new" style="margin-top:10px"'+(pre==='new'?'':' hidden')+'>'+
+    fld('bx-type','Art','<select id="bx-type"><option value="person">Person</option><option value="firma">Firma</option></select>')+
+    fld('bx-first','Vorname','<input id="bx-first" type="text" value="'+esc(pf.first)+'">')+
+    fld('bx-last','Nachname / Firma *','<input id="bx-last" type="text" value="'+esc(pf.last)+'">',1)+
+    fld('bx-street','Strasse Nr.','<input id="bx-street" type="text" value="'+esc(pf.street)+'">',1)+
+    fld('bx-zip','PLZ','<input id="bx-zip" type="text" inputmode="numeric" value="'+esc(pf.zip)+'">')+
+    fld('bx-city','Ort','<input id="bx-city" type="text" value="'+esc(pf.city)+'">')+'</div>'+
+    '<p class="hint">Die Rechnung wird in Bexio als <b>Entwurf</b> angelegt. Prüfen, QR-Rechnung und Versand machst du dann in Bexio.</p>'+
+    '<div id="bx-out" class="hint" aria-live="polite"></div>'+
+    '<div class="foot"><div class="r"><button class="btn" data-act="m-close">Abbrechen</button><button class="btn primary" data-act="bx-send">In Bexio anlegen</button></div></div>';
+  sheet('An Bexio senden',h);
+}
+function bxUnit(name){
+  var syn={'std.':['std','std.','stunde','stunden','h'],'stk.':['stk','stk.','stück'],'pauschal':['pauschal','pausch.','psch'],'m²':['m2','m²'],'km':['km']}, n=String(name||'').toLowerCase(), list=syn[n]||[n], hit=null;
+  (BXS&&BXS.meta.units||[]).forEach(function(x){ if(!hit&&list.indexOf(String(x.name).toLowerCase())>=0) hit=x.id; });
+  return hit;
+}
+function bxSend(){
+  if(!BXS) return; var e=entryById(BXS.id); if(!e) return;
+  var out=$('#bx-out'), acc=$('#bx-acc').value, tax=$('#bx-tax').value, sel=document.querySelector('input[name=bxc]:checked');
+  if(!acc){ out.textContent='Bitte wählen, wem der Betrag zugeteilt wird (Ertragskonto).'; return; }
+  if(!tax){ out.textContent='Bitte den MWST-Satz wählen.'; return; }
+  if(!sel){ out.textContent='Bitte einen Kontakt wählen oder «Neuen Kontakt anlegen».'; return; }
+  var nc=null; if(sel.value==='new'){ nc={type:$('#bx-type').value,first:$('#bx-first').value.trim(),last:$('#bx-last').value.trim(),street:$('#bx-street').value.trim(),zip:$('#bx-zip').value.trim(),city:$('#bx-city').value.trim()}; if(!nc.last){ out.textContent='Bitte Nachname bzw. Firma eintragen.'; return; } }
+  var btn=document.querySelector('[data-act=bx-send]'); btn.disabled=true; out.textContent='Sende an Bexio …';
+  var u=unitById(e.unit), lines=(e.lines||[]).filter(function(l){ return invLineAmt(l)>0; });
+  var pc=nc?bxCall('createContact',nc).then(function(d){ return d.id; }):Promise.resolve(Number(sel.value));
+  var cid=null;
+  pc.then(function(id){
+    cid=id;
+    return bxCall('createInvoice',{contactId:id,accountId:Number(acc),taxId:tax==='0'?null:Number(tax),title:'Rechnung '+(e.nr||'')+(u?' · '+u.name:''),ref:e.nr||'',date:e.date,due:e.due,
+      header:(u?'Liegenschaft: '+esc(u.name+(u.addr?', '+u.addr:'')):'')+(e.notes?'<br>'+esc(e.notes).replace(/\n/g,'<br>'):''),
+      positions:lines.map(function(l){ return {text:l.t||'',qty:(l.q===''||l.q==null)?1:Number(l.q),price:Number(l.p)||0,unitId:bxUnit(l.u)}; })});
+  }).then(async function(d){
+    bxMapSet('acc',e.unit,acc); bxMapSet('ct',String(e.toName||'').toLowerCase(),cid);
+    var owner=e.to?entryById(e.to):null; if(owner&&owner.bexioContact!==cid) await saveDoc('entries',owner.id,Object.assign({},owner,{bexioContact:cid}));
+    await saveDoc('entries',e.id,Object.assign({},e,{bexioId:d.id,bexioNr:d.nr||'',updated:Date.now()}));
+    sheet('An Bexio gesendet','<div class="note bxok">Die Rechnung ist in Bexio als Entwurf angelegt'+(d.nr?': <b>'+esc(d.nr)+'</b>':'')+'.</div><p class="hint">Jetzt in Bexio prüfen und mit QR-Rechnung versenden.</p><div class="actions"><a class="btn primary" href="'+bxLink(d.id)+'" target="_blank" rel="noopener">In Bexio öffnen</a><button class="btn" data-act="m-close">Schliessen</button></div>');
+  }).catch(function(err){ btn.disabled=false; out.innerHTML='<b>Nicht gesendet:</b> '+esc(bxErr(err))+(cid&&nc?'<br>Der neue Kontakt wurde bereits angelegt und wird beim nächsten Versuch angezeigt.':''); if(cid&&nc){ bxMapSet('ct',String(e.toName||'').toLowerCase(),cid); } });
+}
 function bexioTest(){
   var url=$('#bx-url').value.trim(), pw=$('#bx-pw').value, out=$('#bx-res');
   if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)){ out.textContent='Bitte die Web-App-URL von Google einfügen (endet mit /exec).'; return; }
   if(pw.length<16){ out.textContent='Das Passwort muss mindestens 16 Zeichen haben.'; return; }
   try{ localStorage.setItem('stwg-bexio',JSON.stringify({url:url,pw:pw})); }catch(e){}
+  BXM=null;
   out.textContent='Teste Verbindung …';
   fetch(url,{method:'POST',body:JSON.stringify({pw:pw,action:'ping'})}).then(function(r){ return r.json(); }).then(function(d){
     if(!d.ok){ out.innerHTML='<b>Google: verbunden</b>, aber: '+esc(d.error||'Fehler'); return; }
@@ -1423,7 +1508,8 @@ function openInvoice(e,uid){
     fld('is-iban','IBAN','<input id="is-iban" type="text" autocomplete="off" value="'+esc(st.iban||'')+'" placeholder="CH00 0000 0000 0000 0000 0">',1)+
     fld('is-vatnr','MWST-Nr. (falls vorhanden)','<input id="is-vatnr" type="text" value="'+esc(st.vatnr||'')+'" placeholder="CHE-000.000.000 MWST">',1)+
     '</div><p class="hint">Wird für alle Rechnungen gespeichert.</p></details>'+
-    '<div class="foot" style="margin-top:14px">'+(e?'<button class="btn danger" data-act="iv-delete">Löschen</button>':'')+'<div class="r"><button class="btn" data-act="iv-save">Speichern</button><button class="btn primary" data-act="iv-pdf">Speichern &amp; PDF</button></div></div>';
+    '<div class="foot" style="margin-top:14px">'+(e?'<button class="btn danger" data-act="iv-delete">Löschen</button>':'')+'<div class="r"><button class="btn" data-act="iv-save">Speichern</button>'+(bxCfg().url?'<button class="btn" data-act="iv-bexio">Speichern &amp; an Bexio</button>':'')+'<button class="btn primary" data-act="iv-pdf">Speichern &amp; PDF</button></div></div>';
+  if(e&&e.bexioId) h='<div class="note bxok">In Bexio angelegt'+(e.bexioNr?': <b>'+esc(e.bexioNr)+'</b>':'')+' · <a href="'+bxLink(e.bexioId)+'" target="_blank" rel="noopener">in Bexio öffnen</a></div>'+h;
   sheet(e?'Rechnung '+(e.nr||''):'Rechnung erstellen',h);
   invRefresh();
 }
@@ -1438,6 +1524,7 @@ async function invSave(print){
   if(!lines.some(function(l){ return invLineAmt(l)>0; })){ toast('Bitte mindestens eine Position mit Betrag eintragen.'); return; }
   var vat=$('#iv-vat').value===''?'':Number($('#iv-vat').value), c=invCalc(lines,Number(vat)||0), old=INV.id?entryById(INV.id):null, nr=$('#iv-nr').value.trim()||invNextNr();
   var body={unit:INV.unit,kind:'invoice',nr:nr,title:'Rechnung '+nr+' · '+name,to:$('#iv-to').value,toName:name,toAddr:$('#iv-addr').value.trim(),date:$('#iv-date').value||ymd(),due:$('#iv-due').value,status:$('#iv-status').value,lines:lines,vat:vat,total:c.tot,notes:$('#iv-notes').value.trim(),photos:[],created:old&&old.created||Date.now(),updated:Date.now()};
+  if(old&&old.bexioId){ body.bexioId=old.bexioId; body.bexioNr=old.bexioNr; }
   var st={name:$('#is-name').value.trim(),addr:$('#is-addr').value.trim(),contact:$('#is-contact').value.trim(),iban:$('#is-iban').value.trim(),vatnr:$('#is-vatnr').value.trim()}, os=invSettings();
   var id=INV.id||newId();
   try{
@@ -1446,7 +1533,8 @@ async function invSave(print){
   }catch(x){ toast('Speichern fehlgeschlagen.'); return; }
   INV=null; closeForm(false);
   toast('Rechnung '+nr+' gespeichert.');
-  if(print) printHtml(invoiceHtml(Object.assign({id:id},body)));
+  if(print===true) printHtml(invoiceHtml(Object.assign({id:id},body)));
+  if(print==='bexio') openBxSend(id);
 }
 function invoiceHtml(e){
   var u=unitById(e.unit), st=invSettings(), vat=Number(e.vat)||0, c=invCalc(e.lines||[],vat);
@@ -1933,7 +2021,7 @@ function entryHTML(e,showUnit){
   }
   if((k==='task'||k==='damage') && e.hours!==''&&e.hours!=null&&Number(e.hours)>0){ pills.push('<span class="pill inf">'+hrs(e.hours)+' Std.'+(e.rep==='Nein'?' · nicht im Rapport':'')+'</span>'); }
   if(k==='log'){ dt('',e.date,false); if(e.hours!==''&&e.hours!=null) pills.push('<span class="pill inf">'+hrs(e.hours)+' Std.</span>'); if(e.material!==''&&e.material!=null) pills.push('<span class="pill">Material '+money(e.material)+'</span>'); }
-  if(k==='invoice'){ if(e.toName) meta.push('<span class="hn">'+esc(e.toName)+'</span>'); dt('',e.date,false); if(e.status!=='Bezahlt'&&e.due) dt('zahlbar bis ',e.due,true); pills.push('<span class="pill kp k-invoice">CHF '+chf(e.total)+'</span>'); pills.push('<span class="pill '+(e.status==='Bezahlt'?'good':'warn')+'">'+esc(e.status||'Offen')+'</span>'); }
+  if(k==='invoice'){ if(e.toName) meta.push('<span class="hn">'+esc(e.toName)+'</span>'); dt('',e.date,false); if(e.status!=='Bezahlt'&&e.due) dt('zahlbar bis ',e.due,true); pills.push('<span class="pill kp k-invoice">CHF '+chf(e.total)+'</span>'); pills.push('<span class="pill '+(e.status==='Bezahlt'?'good':'warn')+'">'+esc(e.status||'Offen')+'</span>'); if(e.bexioId) pills.push('<span class="pill">Bexio'+(e.bexioNr?' '+esc(e.bexioNr):'')+'</span>'); }
   if(k==='expense'){ dt('',e.date,false); if(e.firm) meta.push('<span>'+esc(e.firm)+'</span>'); if(e.amount!==''&&e.amount!=null) pills.push('<span class="pill kp k-expense">CHF '+chf(e.amount)+'</span>'); if(e.cat) pills.push('<span class="pill">'+esc(e.cat)+'</span>'); if(e.verr==='Nein') pills.push('<span class="pill">nicht verrechnet</span>'); if(!(e.photos&&e.photos.length)) pills.push('<span class="pill warn">ohne Quittung</span>'); }
   if(k==='meter'){
     dt('',e.date,false);
@@ -2577,6 +2665,8 @@ document.addEventListener('click',function(ev){
   else if(a==='iv-rm'){ INV.lines=invRead(); INV.lines.splice(i,1); $('#ivlines').innerHTML=INV.lines.map(invLineHTML).join(''); invRefresh(); }
   else if(a==='iv-save') invSave(false);
   else if(a==='iv-pdf') invSave(true);
+  else if(a==='iv-bexio') invSave('bexio');
+  else if(a==='bx-send') bxSend();
   else if(a==='iv-delete'){
     if(!el.classList.contains('armed')){ el.classList.add('armed'); el.textContent='Wirklich löschen?'; return; }
     var dI=INV&&INV.id; if(dI) delDoc('entries',dI).then(function(){ INV=null; closeForm(false); toast('Rechnung gelöscht.'); });

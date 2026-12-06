@@ -1,13 +1,21 @@
 /**
  * flims finest · Bexio-Zwischendienst (Google Apps Script)
- * TESTVERSION: prüft nur die Verbindung App -> Google -> Bexio.
- * Legt nichts an und ändert nichts in Bexio.
+ *
+ * Erlaubt der STWG-App genau diese Aktionen und sonst nichts:
+ *   ping           Verbindung prüfen
+ *   meta           Ertragskonten, MWST-Sätze und Einheiten lesen
+ *   findContact    Kontakte nach Name suchen
+ *   createContact  neuen Kontakt anlegen
+ *   createInvoice  Rechnung als ENTWURF anlegen (wird nicht versendet)
+ * Löschen, Buchhaltung, Bank usw. sind nicht möglich.
  *
  * Geheimnisse NICHT hier eintragen, sondern unter
  * Projekteinstellungen -> Skripteigenschaften:
- *   APP_PASSWORT  = langes Zufallspasswort (das gleiche gibst du in der App ein)
- *   BEXIO_TOKEN   = dein Bexio Personal Access Token (optional für den ersten Test)
+ *   APP_PASSWORT  = langes Passwort (mind. 16 Zeichen), das gleiche wie in der App
+ *   BEXIO_TOKEN   = Bexio Personal Access Token
  */
+var VERSION = 2;
+var API = 'https://api.bexio.com';
 
 function doPost(e) {
   var req = {};
@@ -15,42 +23,135 @@ function doPost(e) {
   var props = PropertiesService.getScriptProperties();
   var cache = CacheService.getScriptCache();
 
-  // Schutz gegen Ausprobieren: nach 10 falschen Passwörtern 1 Stunde gesperrt
   var fails = Number(cache.get('fails') || 0);
   if (fails >= 10) return out({ ok: false, error: 'Zu viele falsche Versuche. Bitte in einer Stunde nochmals.' });
-
   var pw = props.getProperty('APP_PASSWORT');
   if (!pw || pw.length < 16) return out({ ok: false, error: 'Im Skript ist noch kein APP_PASSWORT (mind. 16 Zeichen) hinterlegt.' });
   if (String(req.pw || '') !== pw) {
     cache.put('fails', String(fails + 1), 3600);
     return out({ ok: false, error: 'Passwort falsch.' });
   }
+  var token = props.getProperty('BEXIO_TOKEN');
+  if (req.action === 'ping' && !token) return out({ ok: true, version: VERSION, google: true, bexio: 'kein Token hinterlegt' });
+  if (!token) return out({ ok: false, error: 'Im Skript ist kein BEXIO_TOKEN hinterlegt.' });
 
-  if (req.action === 'ping') {
-    var res = { ok: true, google: true, bexio: 'kein Token hinterlegt' };
-    var token = props.getProperty('BEXIO_TOKEN');
-    if (token) {
-      var r = UrlFetchApp.fetch('https://api.bexio.com/2.0/accounts?limit=500', {
-        method: 'get', muteHttpExceptions: true,
-        headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' }
-      });
-      var code = r.getResponseCode();
-      if (code === 200) {
-        var list = JSON.parse(r.getContentText());
-        res.bexio = 'ok';
-        res.konten = list.filter(function (a) { return /^3\d{3}$/.test(String(a.account_no)); })
-                         .map(function (a) { return a.account_no + ' · ' + a.name; });
-      } else {
-        res.bexio = code === 401 ? 'Token ungültig oder abgelaufen' : 'Bexio-Fehler ' + code;
-      }
+  try {
+    var d = req.data || {};
+    switch (req.action) {
+      case 'ping': return out(ping(token));
+      case 'meta': return out(meta(token));
+      case 'findContact': return out(findContact(token, d));
+      case 'createContact': return out(createContact(token, d));
+      case 'createInvoice': return out(createInvoice(token, d));
     }
-    return out(res);
+    return out({ ok: false, error: 'Unbekannte Aktion.' });
+  } catch (err) {
+    return out({ ok: false, error: String(err && err.message || err) });
   }
-  return out({ ok: false, error: 'Unbekannte Aktion.' });
 }
 
-function doGet() { return out({ ok: true, info: 'flims finest Bexio-Zwischendienst läuft.' }); }
+function doGet() { return out({ ok: true, info: 'flims finest Bexio-Zwischendienst läuft.', version: VERSION }); }
 
-function out(o) {
-  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+function bx(token, method, path, payload) {
+  var opt = { method: method, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' } };
+  if (payload !== undefined) { opt.contentType = 'application/json'; opt.payload = JSON.stringify(payload); }
+  var r = UrlFetchApp.fetch(API + path, opt), code = r.getResponseCode(), txt = r.getContentText();
+  if (code === 401) throw new Error('Bexio: Token ungültig oder abgelaufen.');
+  if (code < 200 || code >= 300) {
+    var msg = txt;
+    try { var j = JSON.parse(txt); msg = j.message || (j.errors && JSON.stringify(j.errors)) || txt; } catch (x) {}
+    throw new Error('Bexio-Fehler ' + code + ': ' + String(msg).slice(0, 400));
+  }
+  return txt ? JSON.parse(txt) : null;
+}
+
+function me(token) {
+  var c = CacheService.getScriptCache(), id = c.get('meid');
+  if (!id) { id = String(bx(token, 'get', '/3.0/users/me').id); c.put('meid', id, 21600); }
+  return Number(id);
+}
+
+function ping(token) {
+  var list = bx(token, 'get', '/2.0/accounts?limit=2000');
+  return { ok: true, version: VERSION, google: true, bexio: 'ok',
+    konten: list.filter(function (a) { return /^3\d{3}$/.test(String(a.account_no)); }).map(function (a) { return a.account_no + ' · ' + a.name; }) };
+}
+
+function meta(token) {
+  var acc = bx(token, 'get', '/2.0/accounts?limit=2000')
+    .filter(function (a) { return /^3\d{3}$/.test(String(a.account_no)) && a.is_active !== false; })
+    .map(function (a) { return { id: a.id, no: String(a.account_no), name: a.name }; })
+    .sort(function (a, b) { return a.no < b.no ? -1 : 1; });
+  var taxes = [];
+  try {
+    taxes = bx(token, 'get', '/3.0/taxes?scope=active&types=sales_tax')
+      .map(function (t) { return { id: t.id, name: t.display_name || t.name || t.code, value: Number(t.value) }; });
+  } catch (x) {}
+  var units = [];
+  try { units = bx(token, 'get', '/2.0/unit').map(function (u) { return { id: u.id, name: u.name }; }); } catch (x) {}
+  return { ok: true, version: VERSION, userId: me(token), accounts: acc, taxes: taxes, units: units };
+}
+
+function str(v, max) { return String(v == null ? '' : v).trim().slice(0, max || 200); }
+
+function findContact(token, d) {
+  var q = str(d.q, 80); if (q.length < 2) return { ok: true, contacts: [] };
+  var words = q.split(/\s+/), seen = {}, res = [];
+  [q, words[words.length - 1]].forEach(function (term) {
+    if (term.length < 2) return;
+    var list = bx(token, 'post', '/2.0/contact/search?limit=20', [{ field: 'name_1', value: term, criteria: 'like' }]) || [];
+    list.forEach(function (c) {
+      if (seen[c.id]) return; seen[c.id] = 1;
+      res.push({ id: c.id, name: [c.name_2, c.name_1].filter(Boolean).join(' '), addr: [c.address || [c.street_name, c.house_number].filter(Boolean).join(' '), [c.postcode, c.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') });
+    });
+  });
+  return { ok: true, contacts: res.slice(0, 20) };
+}
+
+function createContact(token, d) {
+  var last = str(d.last, 120); if (!last) throw new Error('Nachname bzw. Firma fehlt.');
+  var uid = me(token), street = str(d.street, 120), m = street.match(/^(.*?)\s+(\d+\s*[a-zA-Z]?)$/);
+  var body = {
+    contact_type_id: d.type === 'firma' ? 1 : 2,
+    name_1: last,
+    name_2: d.type === 'firma' ? null : (str(d.first, 120) || null),
+    address: street || null,
+    street_name: m ? m[1] : (street || null),
+    house_number: m ? m[2] : null,
+    postcode: str(d.zip, 12) || null,
+    city: str(d.city, 80) || null,
+    user_id: uid, owner_id: uid
+  };
+  var c = bx(token, 'post', '/2.0/contact', body);
+  return { ok: true, id: c.id };
+}
+
+function num(v) { var n = Number(v); if (!isFinite(n)) throw new Error('Ungültige Zahl.'); return n; }
+
+function createInvoice(token, d) {
+  var uid = me(token);
+  var pos = (d.positions || []).slice(0, 60);
+  if (!pos.length) throw new Error('Keine Positionen.');
+  var accountId = Math.floor(num(d.accountId)), taxId = d.taxId ? Math.floor(num(d.taxId)) : null;
+  var body = {
+    title: str(d.title, 80) || 'Rechnung',
+    contact_id: Math.floor(num(d.contactId)),
+    user_id: uid,
+    mwst_type: taxId ? 0 : 2,
+    mwst_is_net: true,
+    header: str(d.header, 2000),
+    api_reference: str(d.ref, 40),
+    positions: pos.map(function (p) {
+      var o = { type: 'KbPositionCustom', amount: String(num(p.qty)), unit_price: String(num(p.price)), account_id: accountId, text: str(p.text, 1000) };
+      if (taxId) o.tax_id = taxId;
+      if (p.unitId) o.unit_id = Math.floor(num(p.unitId));
+      return o;
+    })
+  };
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(d.date))) body.is_valid_from = d.date;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(d.due))) body.is_valid_to = d.due;
+  var inv = bx(token, 'post', '/2.0/kb_invoice', body);
+  return { ok: true, id: inv.id, nr: inv.document_nr, total: inv.total };
 }

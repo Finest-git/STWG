@@ -1,6 +1,9 @@
-# Bexio-Test mit Google Apps Script (ca. 10 Minuten, am PC)
+# Bexio-Anbindung mit Google Apps Script (ca. 10 Minuten, am PC)
 
-Dieser Test prüft nur die Verbindung. Er legt in Bexio **nichts** an und ändert nichts.
+Das Skript erlaubt der App nur: Konten/MWST/Einheiten lesen, Kontakte suchen und anlegen,
+Rechnungen als **Entwurf** anlegen. Löschen, Buchhaltung, Bank usw. sind nicht möglich.
+
+Wer schon eingerichtet hat und nur das neue Skript braucht: direkt zu **Teil E**.
 
 ## 1. Skript anlegen
 1. Öffne **script.google.com** und melde dich mit deinem Google-Konto an.
@@ -34,6 +37,24 @@ Dieser Test prüft nur die Verbindung. Er legt in Bexio **nichts** an und änder
 3. Ergebnis:
    - «Google: verbunden» → die App kann mit Google sprechen.
    - «Bexio: verbunden» und eine Liste deiner Ertragskonten → alles funktioniert.
+
+## E. Neues Skript einsetzen (Update, die Adresse bleibt gleich)
+1. **script.google.com** öffnen, Projekt «flims finest Bexio» öffnen.
+2. Im Editor alles markieren (**Strg+A**) und löschen.
+3. Den ganzen neuen Inhalt von `bexio/Code.gs` einfügen und mit **Strg+S** speichern.
+4. Oben rechts **Bereitstellen → Bereitstellungen verwalten**.
+5. Beim bestehenden Eintrag auf den **Stift (Bearbeiten)** klicken.
+6. Bei **Version** «**Neue Version**» wählen und auf **Bereitstellen** klicken.
+   (Nicht «Neue Bereitstellung», sonst ändert sich die Adresse.)
+7. Fertig. Falls Google nochmals nach Berechtigungen fragt: wie bei Teil 3 zulassen.
+
+## F. Rechnung an Bexio senden (in der App)
+1. Rechnung wie gewohnt erfassen, dann **Speichern & an Bexio**.
+2. **Zugeteilt an** wählen: 3410 SCA (ich), 3400 NST (Geschäftspartner) oder 3430 FF (GmbH).
+   Die App merkt sich die Wahl pro Liegenschaft.
+3. MWST prüfen, Kontakt wählen oder **Neuen Kontakt anlegen**.
+4. **In Bexio anlegen**. Die Rechnung ist danach in Bexio als Entwurf, mit Link «In Bexio öffnen».
+5. In Bexio prüfen, QR-Rechnung erstellen und versenden.
 
 ## Sicherheit
 - Google-Konto mit **Zwei-Faktor-Anmeldung** schützen.
