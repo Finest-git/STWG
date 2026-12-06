@@ -426,7 +426,7 @@ details.ivs{border:1px solid var(--line);border-radius:12px;padding:8px 12px}det
 'use strict';
 
 /* Versionsnummer: bei jedem Hochladen um 1 erhöhen, dann siehst du unten in der App, ob das Update angekommen ist. */
-var APPV='44';
+var APPV='45';
 
 /* ---------- Hilfsfunktionen ---------- */
 var $ = function(s, r){ return (r||document).querySelector(s); };
@@ -1281,7 +1281,7 @@ function bxSend(){
   var cid=null;
   pc.then(function(id){
     cid=id;
-    return bxCall('createInvoice',{contactId:id,accountId:Number(acc),taxId:tax==='0'?null:Number(tax),title:'Rechnung '+(e.nr||'')+(u?' · '+u.name:''),ref:e.nr||'',date:e.date,due:e.due,
+    return bxCall('createInvoice',{contactId:id,accountId:Number(acc),taxId:tax==='0'?null:Number(tax),title:'Rechnung '+(e.nr||'')+(u?' · '+u.name:''),ref:e.nr||'',nr:e.nr||'',date:e.date,due:e.due,
       header:(u?'Liegenschaft: '+esc(u.name+(u.addr?', '+u.addr:'')):'')+(e.notes?'<br>'+esc(e.notes).replace(/\n/g,'<br>'):''),
       positions:lines.map(function(l){ return {text:l.t||'',qty:(l.q===''||l.q==null)?1:Number(l.q),price:Number(l.p)||0,unitId:bxUnit(l.u)}; })});
   }).then(async function(d){
@@ -1455,7 +1455,14 @@ function handoverHtml(){
 var INV=null;
 function unitOwners(uid){ return S.entries.filter(function(e){ return e.unit===uid && e.kind==='owner'; }).sort(function(a,b){ return String(a.title).localeCompare(String(b.title),'de'); }); }
 function invSettings(){ return (S.settings||[]).filter(function(x){ return x.id==='invoice'; })[0]||{}; }
-function invNextNr(){ var y=ymd().slice(0,4), mx=0; local.entries.forEach(function(e){ if(e.kind==='invoice'){ var m=String(e.nr||'').match(/^(\d{4})-(\d+)$/); if(m&&m[1]===y) mx=Math.max(mx,+m[2]); } }); return y+'-'+String(mx+1).padStart(3,'0'); }
+function invNextNr(){
+  var y=ymd().slice(0,4), mx=0, last=null;
+  local.entries.forEach(function(e){ if(e.kind!=='invoice') return; var n=String(e.nr||''), m=n.match(/^(\d{4})-(\d+)$/); if(m){ if(m[1]===y) mx=Math.max(mx,+m[2]); } else if(/\d+$/.test(n) && (!last||(e.created||0)>(last.created||0))) last=e; });
+  if(last){ var lm=String(last.nr).match(/^(.*?)(\d+)$/), pre=lm[1], w=lm[2].length, top=0;
+    local.entries.forEach(function(e){ if(e.kind!=='invoice') return; var m=String(e.nr||'').match(/^(.*?)(\d+)$/); if(m&&m[1]===pre) top=Math.max(top,+m[2]); });
+    return pre+String(top+1).padStart(w,'0'); }
+  return y+'-'+String(mx+1).padStart(3,'0');
+}
 function r05(v){ return Math.round(v*20)/20; }
 function invLineAmt(l){ var q=l.q===''||l.q==null?(l.u==='Pauschal'?1:0):Number(l.q)||0; return Math.round(q*(Number(l.p)||0)*100)/100; }
 function invCalc(lines,vat){ var sub=0; lines.forEach(function(l){ sub+=invLineAmt(l); }); var va=vat>0?Math.round(sub*vat)/100:0; return {sub:sub,vat:va,tot:r05(sub+va)}; }

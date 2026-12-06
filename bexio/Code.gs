@@ -14,7 +14,7 @@
  *   APP_PASSWORT  = langes Passwort (mind. 16 Zeichen), das gleiche wie in der App
  *   BEXIO_TOKEN   = Bexio Personal Access Token
  */
-var VERSION = 3;
+var VERSION = 4;
 var API = 'https://api.bexio.com';
 
 function doPost(e) {
@@ -153,6 +153,7 @@ function createInvoice(token, d) {
       return o;
     })
   };
+  if (str(d.nr, 40)) body.document_nr = str(d.nr, 40);
   if (/^\d{4}-\d{2}-\d{2}$/.test(String(d.date))) body.is_valid_from = d.date;
   if (/^\d{4}-\d{2}-\d{2}$/.test(String(d.due))) body.is_valid_to = d.due;
   var inv;
