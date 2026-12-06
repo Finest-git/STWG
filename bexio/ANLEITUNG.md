@@ -66,6 +66,17 @@ Beim Öffnen von **Rechnungen** in einer Liegenschaft fragt die App Bexio nach d
 der gesendeten Rechnungen (höchstens alle 10 Minuten), oder sofort mit **Bexio-Abgleich**.
 Was in Bexio bezahlt, teilbezahlt oder storniert ist, wird in der App übernommen.
 
+## H. Automatische Sicherung auf Google Drive (ab Skript-Version 8)
+- Nach dem Einsetzen von Version 8 fragt Google beim Bereitstellen nochmals nach Berechtigungen,
+  diesmal auch für **Google Drive**. Wie bei Teil 3 zulassen. Das Skript legt nur den Ordner
+  **«STWG Sicherung»** an und arbeitet nur darin.
+- Die App sichert danach einmal am Tag automatisch (beim Öffnen), mit allen Fotos.
+  Fotos werden nur einmal hochgeladen, danach nur noch die neuen.
+- Die letzten 60 Tagesstände bleiben erhalten, ältere landen im Drive-Papierkorb.
+- Unten auf der Startseite **Google Drive**: letzte Sicherung sehen, **Jetzt sichern**,
+  oder **Wiederherstellen …** (z. B. auf einem neuen Handy: zuerst unter «Bexio» URL und
+  Passwort eintragen, dann wiederherstellen).
+
 ## Sicherheit
 - Google-Konto mit **Zwei-Faktor-Anmeldung** schützen.
 - Nach 10 falschen Passwörtern sperrt sich der Dienst für 1 Stunde.

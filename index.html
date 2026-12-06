@@ -426,7 +426,7 @@ details.ivs{border:1px solid var(--line);border-radius:12px;padding:8px 12px}det
 'use strict';
 
 /* Versionsnummer: bei jedem Hochladen um 1 erhöhen, dann siehst du unten in der App, ob das Update angekommen ist. */
-var APPV='48';
+var APPV='49';
 
 /* ---------- Hilfsfunktionen ---------- */
 var $ = function(s, r){ return (r||document).querySelector(s); };
@@ -778,6 +778,65 @@ async function importBackup(file){
     try{ localStorage.setItem(LASTBK, String(Date.now())); }catch(e){}
     toast('Sicherung eingespielt: '+n+'.'); render();
   }catch(e){ toast(e&&e.message==='format'?'Das ist keine Sicherung dieser App.':'Einspielen fehlgeschlagen: '+(e&&e.message||e)); }
+}
+/* ---------- Sicherung auf Google Drive (über das eigene Google-Skript) ---------- */
+var GDT='stwg-gd-last', GDP='stwg-gd-photos', GDE='stwg-gd-err', GDRUN=false;
+function gdLast(){ try{ return +localStorage.getItem(GDT)||0; }catch(e){ return 0; } }
+function gdHave(){ try{ return JSON.parse(localStorage.getItem(GDP)||'{}'); }catch(e){ return {}; } }
+function gdSetHave(h){ try{ localStorage.setItem(GDP,JSON.stringify(h)); }catch(e){} }
+function gdDue(){ return !!bxCfg().url && (local.units.length||local.entries.length) && Date.now()-gdLast()>20*3600000; }
+async function driveBackup(silent){
+  if(GDRUN||!bxCfg().url) return; GDRUN=true;
+  try{
+    if(!silent) toast('Sichere auf Google Drive …');
+    var ph=await idbAll('photos'), have=gdHave(), todo, up=0;
+    if(!Object.keys(have).length && ph.length){ var l=await bxCall('backupPhotoList'); (l.ids||[]).forEach(function(id){ have[id]=1; }); gdSetHave(have); }
+    todo=ph.filter(function(p){ return !have[p.id]; });
+    for(var i=0;i<todo.length;i++){
+      await bxCall('backupPhoto',{id:todo[i].id,data:await blobToDataUrl(todo[i].blob)});
+      have[todo[i].id]=1; up++; if(up%5===0) gdSetHave(have);
+    }
+    gdSetHave(have);
+    var json=JSON.stringify({app:'stwg-verwaltung',version:1,exported:new Date().toISOString(),units:local.units,entries:local.entries,settings:local.settings,photos:[],drivePhotos:ph.map(function(p){ return p.id; })});
+    await bxCall('backupSave',{json:json});
+    try{ localStorage.setItem(GDT,String(Date.now())); localStorage.setItem(LASTBK,String(Date.now())); localStorage.removeItem(GDE); }catch(e){}
+    if(!silent) toast('Auf Google Drive gesichert'+(up?' ('+up+' neue Fotos)':'')+'.');
+    if(!M) render();
+  }catch(err){
+    try{ localStorage.setItem(GDE,bxErr(err)); }catch(e){}
+    if(!silent) toast('Google-Drive-Sicherung fehlgeschlagen: '+bxErr(err));
+  }finally{ GDRUN=false; }
+}
+function gdAuto(){ if(gdDue()) driveBackup(true); }
+function openDrive(){
+  var last=gdLast(), err=''; try{ err=localStorage.getItem(GDE)||''; }catch(e){}
+  if(!bxCfg().url){ sheet('Google-Drive-Sicherung','<p class="hint">Dafür braucht es zuerst die Verbindung zum Google-Skript (unten auf der Startseite «Bexio»).</p>'); return; }
+  sheet('Google-Drive-Sicherung','<p class="hint">Die App sichert einmal am Tag automatisch alle Daten und Fotos in deinen Google-Drive-Ordner <b>«STWG Sicherung»</b>. Die letzten 60 Tage bleiben erhalten.</p>'+
+    '<div class="note'+(err?'':' bxok')+'">Letzte Sicherung: <b>'+(last?fmtDate(ymd(new Date(last)))+' '+new Date(last).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'}):'noch nie')+'</b>'+(err?'<br>Letzter Fehler: '+esc(err):'')+'</div>'+
+    '<div class="actions"><button class="btn primary" data-act="gd-save">Jetzt sichern</button><button class="btn" data-act="gd-list">Wiederherstellen …</button></div><div id="gd-out" class="hint" aria-live="polite"></div>');
+}
+function gdList(){
+  var out=$('#gd-out'); if(out) out.textContent='Lade Sicherungen …';
+  bxCall('backupList').then(function(d){
+    var f=d.files||[];
+    if(!f.length){ out.textContent='Noch keine Sicherung auf Google Drive.'; return; }
+    out.innerHTML='<p>Welchen Stand zurückholen? Die Daten auf diesem Gerät werden dabei ersetzt (vorher wird der aktuelle Stand als Datei gespeichert).</p>'+f.slice(0,30).map(function(x){ var dt=x.name.replace(/^stwg-sicherung-|\.json$/g,''); return '<button class="btn small" style="margin:3px" data-act="gd-get" data-id="'+esc(x.name)+'">'+fmtDate(dt)+' · '+Math.max(1,Math.round(x.size/1024))+' KB</button>'; }).join('');
+  }).catch(function(err){ out.textContent='Fehler: '+bxErr(err); });
+}
+async function gdRestore(name){
+  var out=$('#gd-out');
+  try{
+    if(out) out.textContent='Lade Sicherung …';
+    var d=await bxCall('backupGet',{name:name}), j=JSON.parse(d.json), ids=j.drivePhotos||[], photos=[], miss=0;
+    for(var i=0;i<ids.length;i+=10){
+      if(out) out.textContent='Lade Fotos '+Math.min(i+10,ids.length)+' / '+ids.length+' …';
+      var r=await bxCall('backupPhotoGet',{ids:ids.slice(i,i+10)});
+      ids.slice(i,i+10).forEach(function(id){ if(r.photos&&r.photos[id]) photos.push({id:id,data:r.photos[id]}); else miss++; });
+    }
+    j.photos=photos; delete j.drivePhotos;
+    if(out) out.textContent=miss?miss+' Fotos fehlen auf Google Drive.':'';
+    await importBackup(new File([JSON.stringify(j)],name,{type:'application/json'}));
+  }catch(err){ if(out) out.textContent='Fehler: '+bxErr(err); }
 }
 function pickBackup(){
   var i=document.createElement('input'); i.type='file'; i.accept='.json,.txt,application/json,text/plain,*/*';
@@ -1831,8 +1890,9 @@ function modeNote(){
 function backupFooter(){
   var last=0; try{ last=+localStorage.getItem(LASTBK)||0; }catch(e){}
   var t=last?new Date(last).toLocaleDateString('de-CH')+' '+new Date(last).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'}):'noch nie';
-  return '<p class="hint" style="text-align:center;font-size:12.5px;margin:22px 0 8px">Daten nur auf diesem Gerät · letzte Sicherung: '+t+'<br>'+
-   '<button class="linkbtn" data-act="backup-file">Als Datei</button> · <button class="linkbtn" data-act="backup-load">Laden</button> · <button class="linkbtn" data-act="report-pdf">Als PDF</button> · <button class="linkbtn" data-act="month-open">Monatsrapport</button> · <button class="linkbtn" data-act="cost-open">Kosten</button> · <button class="linkbtn" data-act="ics-all">Wartungen &amp; Verträge in Kalender</button> · <button class="linkbtn" data-act="done-open">Erledigt</button> · <button class="linkbtn" data-act="backup-ics">Freitags-Erinnerung (Kalender)</button> · <button class="linkbtn" data-act="look-open">Design</button> · <button class="linkbtn" data-act="bx-open">Bexio</button> · <button class="linkbtn" data-act="fun-toggle">Sprüche '+(funOn()?'aus':'an')+'</button><br><span style="opacity:.7">Version '+APPV+'</span></p>';
+  var gl=gdLast(), gt=gl?new Date(gl).toLocaleDateString('de-CH'):'';
+  return '<p class="hint" style="text-align:center;font-size:12.5px;margin:22px 0 8px">'+(gl&&Date.now()-gl<3*86400000?'Automatisch auf Google Drive gesichert · '+gt:'Daten nur auf diesem Gerät · letzte Sicherung: '+t)+'<br>'+
+   '<button class="linkbtn" data-act="backup-file">Als Datei</button> · <button class="linkbtn" data-act="backup-load">Laden</button> · <button class="linkbtn" data-act="report-pdf">Als PDF</button> · <button class="linkbtn" data-act="month-open">Monatsrapport</button> · <button class="linkbtn" data-act="cost-open">Kosten</button> · <button class="linkbtn" data-act="ics-all">Wartungen &amp; Verträge in Kalender</button> · <button class="linkbtn" data-act="done-open">Erledigt</button> · <button class="linkbtn" data-act="backup-ics">Freitags-Erinnerung (Kalender)</button> · <button class="linkbtn" data-act="look-open">Design</button> · <button class="linkbtn" data-act="bx-open">Bexio</button>'+(bxCfg().url?' · <button class="linkbtn" data-act="gd-open">Google Drive</button>':'')+' · <button class="linkbtn" data-act="fun-toggle">Sprüche '+(funOn()?'aus':'an')+'</button><br><span style="opacity:.7">Version '+APPV+'</span></p>';
 }
 function icsReminder(){
   var d=new Date(); d.setHours(16,0,0,0); while(d.getDay()!==5||d<=new Date()) d.setDate(d.getDate()+1);
@@ -2647,6 +2707,10 @@ document.addEventListener('click',function(ev){
   else if(a==='backup-save') exportBackup('share');
   else if(a==='backup-file') exportBackup('file');
   else if(a==='backup-load') pickBackup();
+  else if(a==='gd-open') openDrive();
+  else if(a==='gd-save') driveBackup(false).then(function(){ if(M&&$('#gd-out')) openDrive(); });
+  else if(a==='gd-list') gdList();
+  else if(a==='gd-get') gdRestore(id);
   else if(a==='backup-ics') icsReminder();
   else if(a==='quick-photo') quickPhoto('damage');
   else if(a==='quick-receipt') quickPhoto('expense');
@@ -2831,8 +2895,8 @@ async function init(){
     S.nav=p[0]||'today'; S.unitId=p[1]||null; S.sec=p[2]||null; HK.cur=st.k;
     render(); window.scrollTo(0,0);
   });
-  S.ready=true; wxLoad(); render(); wxFetch();
-  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ wxFetch(); if(S.nav==='today'&&funOn()&&!M){ newSpruch(); render(); } } });
+  S.ready=true; wxLoad(); render(); wxFetch(); setTimeout(gdAuto,4000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ wxFetch(); setTimeout(gdAuto,2000); if(S.nav==='today'&&funOn()&&!M){ newSpruch(); render(); } } });
   setInterval(function(){ if(!funOn()||S.nav!=='today'||M||document.hidden) return; var el=document.querySelector('.spruch'); if(!el) return; newSpruch(); el.textContent=FUN[S.fq]; },30000);
 }
 if('serviceWorker' in navigator) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
