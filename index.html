@@ -426,7 +426,7 @@ details.ivs{border:1px solid var(--line);border-radius:12px;padding:8px 12px}det
 'use strict';
 
 /* Versionsnummer: bei jedem Hochladen um 1 erhöhen, dann siehst du unten in der App, ob das Update angekommen ist. */
-var APPV='45';
+var APPV='46';
 
 /* ---------- Hilfsfunktionen ---------- */
 var $ = function(s, r){ return (r||document).querySelector(s); };
@@ -1246,7 +1246,7 @@ function bxSendForm(e,meta,contacts){
   var taxSel=vat?(tm?String(tm.id):''):'0';
   var pf=bxParse(e), fld=function(id,l,inp,full,hid){ return '<div class="fld'+(full?' full':'')+'"'+(hid?' hidden':'')+'><label for="'+id+'">'+l+'</label>'+inp+'</div>'; };
   var h=(e.bexioId?'<div class="note">Diese Rechnung wurde schon an Bexio gesendet'+(e.bexioNr?' ('+esc(e.bexioNr)+')':'')+'. Nochmals senden legt eine <b>zweite</b> Rechnung an.</div>':'')+
-    '<p class="hint" style="margin-top:-8px">Rechnung '+esc(e.nr||'')+' · '+esc(e.toName||'')+' · CHF '+chf(e.total)+(u?' · '+esc(u.name):'')+'</p>'+
+    '<p class="hint" style="margin-top:-8px">Rechnung '+esc(e.nr||'(Nr. von Bexio)')+' · '+esc(e.toName||'')+' · CHF '+chf(e.total)+(u?' · '+esc(u.name):'')+'</p>'+
     '<div class="fields">'+fld('bx-acc','Zugeteilt an (Ertragskonto) *','<select id="bx-acc"><option value="">Bitte wählen …</option>'+top.map(opt).join('')+(rest.length?'<optgroup label="Weitere Konten">'+rest.map(opt).join('')+'</optgroup>':'')+'</select>',1)+
     fld('bx-tax','MWST *','<select id="bx-tax"><option value="">Bitte wählen …</option><option value="0"'+(taxSel==='0'?' selected':'')+'>Ohne MWST</option>'+meta.taxes.map(function(t){ return '<option value="'+t.id+'"'+(String(t.id)===taxSel?' selected':'')+'>'+esc(t.name+(isFinite(t.value)?' ('+t.value+'%)':''))+'</option>'; }).join('')+'</select>',1)+'</div>'+
     '<h3 class="rp-h3">Kontakt in Bexio</h3><div class="bxl">'+contacts.map(function(c){ return '<label class="bxc"><input type="radio" name="bxc" value="'+c.id+'"'+(String(pre)===String(c.id)?' checked':'')+'><span>'+esc(c.name)+(c.addr?'<small>'+esc(c.addr)+'</small>':'')+'</span></label>'; }).join('')+
@@ -1281,7 +1281,7 @@ function bxSend(){
   var cid=null;
   pc.then(function(id){
     cid=id;
-    return bxCall('createInvoice',{contactId:id,accountId:Number(acc),taxId:tax==='0'?null:Number(tax),title:'Rechnung '+(e.nr||'')+(u?' · '+u.name:''),ref:e.nr||'',nr:e.nr||'',date:e.date,due:e.due,
+    return bxCall('createInvoice',{contactId:id,accountId:Number(acc),taxId:tax==='0'?null:Number(tax),title:(u?'Hauswartung '+u.name:'Hauswartung')+(e.nr?' · '+e.nr:''),ref:e.nr||'',nr:e.nr||'',date:e.date,due:e.due,
       header:(u?'Liegenschaft: '+esc(u.name+(u.addr?', '+u.addr:'')):'')+(e.notes?'<br>'+esc(e.notes).replace(/\n/g,'<br>'):''),
       positions:lines.map(function(l){ return {text:l.t||'',qty:(l.q===''||l.q==null)?1:Number(l.q),price:Number(l.p)||0,unitId:bxUnit(l.u)}; })});
   }).then(async function(d){
@@ -1494,14 +1494,15 @@ function invAddLine(l){ INV.lines=invRead(); INV.lines.push(l); $('#ivlines').in
 function openInvoice(e,uid){
   uid=e?e.unit:(uid||S.unitId); var u=unitById(uid); if(!u){ toast('Bitte zuerst eine Liegenschaft öffnen.'); return; }
   var st=invSettings(), rt=rateOf(u), os=unitOwners(uid);
-  var v=e||{nr:invNextNr(),date:ymd(),due:addDays(30),to:'',toName:'',toAddr:'',vat:'',notes:'',status:'Offen'};
+  var bxOn=!!bxCfg().url;
+  var v=e||{nr:bxOn?'':invNextNr(),date:ymd(),due:addDays(30),to:'',toName:'',toAddr:'',vat:'',notes:'',status:'Offen'};
   INV={id:e?e.id:null,unit:uid,lines:e?JSON.parse(JSON.stringify(e.lines||[])):[{t:'Hauswartarbeiten',q:'',u:'Std.',p:rt||''}]};
   var fld=function(id,l,inp,full){ return '<div class="fld'+(full?' full':'')+'"><label for="'+id+'">'+l+'</label>'+inp+'</div>'; };
   var h='<p class="hint" style="margin-top:-8px">'+esc(u.name)+'</p><div class="fields" id="ivbox">'+
     fld('iv-to','Rechnung an','<select id="iv-to"><option value="">Andere Person / Gast / Kunde</option>'+os.map(function(o){ return '<option value="'+esc(o.id)+'"'+(v.to===o.id?' selected':'')+'>Eigentümer: '+esc(o.title)+(o.flat?' ('+esc(o.flat)+')':'')+'</option>'; }).join('')+'</select>',1)+
     fld('iv-name','Name *','<input id="iv-name" type="text" autocomplete="off" value="'+esc(v.toName||'')+'" placeholder="z. B. Fam. Huber">',1)+
     fld('iv-addr','Adresse','<textarea id="iv-addr" placeholder="Strasse Nr.&#10;PLZ Ort">'+esc(v.toAddr||'')+'</textarea>',1)+
-    fld('iv-nr','Rechnungs-Nr.','<input id="iv-nr" type="text" value="'+esc(v.nr||'')+'">')+
+    fld('iv-nr','Rechnungs-Nr.','<input id="iv-nr" type="text" value="'+esc(v.nr||'')+'"'+(bxOn?' placeholder="wird von Bexio vergeben"':'')+'>')+
     fld('iv-date','Rechnungsdatum','<input id="iv-date" type="date" value="'+esc(v.date||ymd())+'">')+
     fld('iv-due','Zahlbar bis','<input id="iv-due" type="date" value="'+esc(v.due||'')+'">')+
     fld('iv-status','Status','<select id="iv-status">'+['Offen','Bezahlt'].map(function(x){ return '<option'+(x===v.status?' selected':'')+'>'+x+'</option>'; }).join('')+'</select>')+
@@ -1531,8 +1532,8 @@ async function invSave(print){
   var name=$('#iv-name').value.trim(); if(!name){ $('#iv-name').closest('.fld').classList.add('err'); toast('Bitte den Namen des Empfängers eintragen.'); return; }
   var lines=invRead().filter(function(l){ return l.t || invLineAmt(l); });
   if(!lines.some(function(l){ return invLineAmt(l)>0; })){ toast('Bitte mindestens eine Position mit Betrag eintragen.'); return; }
-  var vat=$('#iv-vat').value===''?'':Number($('#iv-vat').value), c=invCalc(lines,Number(vat)||0), old=INV.id?entryById(INV.id):null, nr=$('#iv-nr').value.trim()||invNextNr();
-  var body={unit:INV.unit,kind:'invoice',nr:nr,title:'Rechnung '+nr+' · '+name,to:$('#iv-to').value,toName:name,toAddr:$('#iv-addr').value.trim(),date:$('#iv-date').value||ymd(),due:$('#iv-due').value,status:$('#iv-status').value,lines:lines,vat:vat,total:c.tot,notes:$('#iv-notes').value.trim(),photos:[],created:old&&old.created||Date.now(),updated:Date.now()};
+  var vat=$('#iv-vat').value===''?'':Number($('#iv-vat').value), c=invCalc(lines,Number(vat)||0), old=INV.id?entryById(INV.id):null, nr=$('#iv-nr').value.trim()||((bxCfg().url&&print!==true)?'':invNextNr());
+  var body={unit:INV.unit,kind:'invoice',nr:nr,title:'Rechnung '+(nr||'(noch ohne Nr.)')+' · '+name,to:$('#iv-to').value,toName:name,toAddr:$('#iv-addr').value.trim(),date:$('#iv-date').value||ymd(),due:$('#iv-due').value,status:$('#iv-status').value,lines:lines,vat:vat,total:c.tot,notes:$('#iv-notes').value.trim(),photos:[],created:old&&old.created||Date.now(),updated:Date.now()};
   if(old&&old.bexioId){ body.bexioId=old.bexioId; body.bexioNr=old.bexioNr; }
   var st={name:$('#is-name').value.trim(),addr:$('#is-addr').value.trim(),contact:$('#is-contact').value.trim(),iban:$('#is-iban').value.trim(),vatnr:$('#is-vatnr').value.trim()}, os=invSettings();
   var id=INV.id||newId();
@@ -1541,7 +1542,7 @@ async function invSave(print){
     await saveDoc('entries',id,body);
   }catch(x){ toast('Speichern fehlgeschlagen.'); return; }
   INV=null; closeForm(false);
-  toast('Rechnung '+nr+' gespeichert.');
+  toast(nr?'Rechnung '+nr+' gespeichert.':'Rechnung gespeichert. Die Nummer vergibt Bexio beim Senden.');
   if(print===true) printHtml(invoiceHtml(Object.assign({id:id},body)));
   if(print==='bexio') openBxSend(id);
 }
