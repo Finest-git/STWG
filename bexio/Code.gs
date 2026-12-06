@@ -14,7 +14,7 @@
  *   APP_PASSWORT  = langes Passwort (mind. 16 Zeichen), das gleiche wie in der App
  *   BEXIO_TOKEN   = Bexio Personal Access Token
  */
-var VERSION = 4;
+var VERSION = 5;
 var API = 'https://api.bexio.com';
 
 function doPost(e) {
@@ -153,18 +153,22 @@ function createInvoice(token, d) {
       return o;
     })
   };
-  if (str(d.nr, 40)) body.document_nr = str(d.nr, 40);
   if (/^\d{4}-\d{2}-\d{2}$/.test(String(d.date))) body.is_valid_from = d.date;
   if (/^\d{4}-\d{2}-\d{2}$/.test(String(d.due))) body.is_valid_to = d.due;
-  var inv;
-  try { inv = bx(token, 'post', '/2.0/kb_invoice', body); }
-  catch (err) {
-    if (err.code !== 422) throw err;
-    // zweiter Versuch ohne optionale Felder (Einheit, Kopftext, Referenz)
-    body.positions.forEach(function (p) { delete p.unit_id; });
-    delete body.header; delete body.api_reference;
+  // Zuerst ohne Nummer: bei automatischer Nummerierung vergibt Bexio sie selbst.
+  // Verlangt Bexio eine Nummer (Nummerierung manuell), wird die Nummer aus der App verwendet.
+  // Bei anderen Fehlern ein Versuch ohne optionale Felder (Einheit, Kopftext, Referenz).
+  var nr = str(d.nr, 40), inv = null, errs = [], stripped = false;
+  for (var i = 0; i < 3 && !inv; i++) {
     try { inv = bx(token, 'post', '/2.0/kb_invoice', body); }
-    catch (err2) { throw new Error(err.message + ' | 2. Versuch: ' + err2.message); }
+    catch (err) {
+      if (err.code !== 422) throw err;
+      errs.push(err.message);
+      if (/document_nr/.test(err.message) && nr && !body.document_nr) body.document_nr = nr;
+      else if (!stripped) { stripped = true; body.positions.forEach(function (p) { delete p.unit_id; }); delete body.header; delete body.api_reference; }
+      else break;
+    }
   }
-  return { ok: true, id: inv.id, nr: inv.document_nr, total: inv.total };
+  if (!inv) throw new Error(errs.join(' | '));
+  return { ok: true, id: inv.id, nr: inv.document_nr, total: inv.total, auto: !body.document_nr };
 }

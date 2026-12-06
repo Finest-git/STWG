@@ -1287,7 +1287,9 @@ function bxSend(){
   }).then(async function(d){
     bxMapSet('acc',e.unit,acc); bxMapSet('ct',String(e.toName||'').toLowerCase(),cid);
     var owner=e.to?entryById(e.to):null; if(owner&&owner.bexioContact!==cid) await saveDoc('entries',owner.id,Object.assign({},owner,{bexioContact:cid}));
-    await saveDoc('entries',e.id,Object.assign({},e,{bexioId:d.id,bexioNr:d.nr||'',updated:Date.now()}));
+    var upd={bexioId:d.id,bexioNr:d.nr||'',updated:Date.now()};
+    if(d.nr && d.nr!==e.nr){ upd.nr=d.nr; upd.title='Rechnung '+d.nr+' · '+(e.toName||''); }
+    await saveDoc('entries',e.id,Object.assign({},e,upd));
     sheet('An Bexio gesendet','<div class="note bxok">Die Rechnung ist in Bexio als Entwurf angelegt'+(d.nr?': <b>'+esc(d.nr)+'</b>':'')+'.</div><p class="hint">Jetzt in Bexio prüfen und mit QR-Rechnung versenden.</p><div class="actions"><a class="btn primary" href="'+bxLink(d.id)+'" target="_blank" rel="noopener">In Bexio öffnen</a><button class="btn" data-act="m-close">Schliessen</button></div>');
   }).catch(function(err){ btn.disabled=false; out.innerHTML='<b>Nicht gesendet:</b> '+esc(bxErr(err))+(cid&&nc?'<br>Der neue Kontakt wurde bereits angelegt und wird beim nächsten Versuch angezeigt.':''); if(cid&&nc){ bxMapSet('ct',String(e.toName||'').toLowerCase(),cid); } });
 }
