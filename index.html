@@ -426,7 +426,7 @@ details.ivs{border:1px solid var(--line);border-radius:12px;padding:8px 12px}det
 'use strict';
 
 /* Versionsnummer: bei jedem Hochladen um 1 erhöhen, dann siehst du unten in der App, ob das Update angekommen ist. */
-var APPV='43';
+var APPV='44';
 
 /* ---------- Hilfsfunktionen ---------- */
 var $ = function(s, r){ return (r||document).querySelector(s); };
@@ -1300,7 +1300,7 @@ function bexioTest(){
   out.textContent='Teste Verbindung …';
   fetch(url,{method:'POST',body:JSON.stringify({pw:pw,action:'ping'})}).then(function(r){ return r.json(); }).then(function(d){
     if(!d.ok){ out.innerHTML='<b>Google: verbunden</b>, aber: '+esc(d.error||'Fehler'); return; }
-    out.innerHTML='<b>Google: verbunden ✓</b><br><b>Bexio: '+(d.bexio==='ok'?'verbunden ✓':esc(d.bexio))+'</b>'+(d.konten&&d.konten.length?'<br>Ertragskonten:<br>'+d.konten.map(esc).join('<br>'):'');
+    out.innerHTML='<b>Google: verbunden ✓</b>'+(d.version?' (Skript-Version '+esc(d.version)+')':' (Skript-Testversion)')+'<br><b>Bexio: '+(d.bexio==='ok'?'verbunden ✓':esc(d.bexio))+'</b>'+(d.konten&&d.konten.length?'<br>Ertragskonten:<br>'+d.konten.map(esc).join('<br>'):'');
   }).catch(function(){ out.innerHTML='<b>Keine Verbindung zu Google.</b> Prüfe die URL, ob «Zugriff: Jeder» gewählt ist und ob du online bist.'; });
 }
 function funOn(){ try{ return localStorage.getItem('stwg-fun')!=='0'; }catch(e){ return true; } }

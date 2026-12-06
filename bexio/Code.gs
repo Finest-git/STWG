@@ -14,7 +14,7 @@
  *   APP_PASSWORT  = langes Passwort (mind. 16 Zeichen), das gleiche wie in der App
  *   BEXIO_TOKEN   = Bexio Personal Access Token
  */
-var VERSION = 2;
+var VERSION = 3;
 var API = 'https://api.bexio.com';
 
 function doPost(e) {
@@ -61,8 +61,11 @@ function bx(token, method, path, payload) {
   if (code === 401) throw new Error('Bexio: Token ungültig oder abgelaufen.');
   if (code < 200 || code >= 300) {
     var msg = txt;
-    try { var j = JSON.parse(txt); msg = j.message || (j.errors && JSON.stringify(j.errors)) || txt; } catch (x) {}
-    throw new Error('Bexio-Fehler ' + code + ': ' + String(msg).slice(0, 400));
+    try {
+      var j = JSON.parse(txt);
+      msg = [j.message, j.errors ? (typeof j.errors === 'string' ? j.errors : JSON.stringify(j.errors)) : ''].filter(Boolean).join(' ') || txt;
+    } catch (x) {}
+    var e = new Error('Bexio-Fehler ' + code + ': ' + String(msg).slice(0, 800)); e.code = code; throw e;
   }
   return txt ? JSON.parse(txt) : null;
 }
@@ -152,6 +155,15 @@ function createInvoice(token, d) {
   };
   if (/^\d{4}-\d{2}-\d{2}$/.test(String(d.date))) body.is_valid_from = d.date;
   if (/^\d{4}-\d{2}-\d{2}$/.test(String(d.due))) body.is_valid_to = d.due;
-  var inv = bx(token, 'post', '/2.0/kb_invoice', body);
+  var inv;
+  try { inv = bx(token, 'post', '/2.0/kb_invoice', body); }
+  catch (err) {
+    if (err.code !== 422) throw err;
+    // zweiter Versuch ohne optionale Felder (Einheit, Kopftext, Referenz)
+    body.positions.forEach(function (p) { delete p.unit_id; });
+    delete body.header; delete body.api_reference;
+    try { inv = bx(token, 'post', '/2.0/kb_invoice', body); }
+    catch (err2) { throw new Error(err.message + ' | 2. Versuch: ' + err2.message); }
+  }
   return { ok: true, id: inv.id, nr: inv.document_nr, total: inv.total };
 }
