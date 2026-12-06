@@ -56,6 +56,11 @@ Wer schon eingerichtet hat und nur das neue Skript braucht: direkt zu **Teil E**
 4. **In Bexio anlegen**. Die Rechnung ist danach in Bexio als Entwurf, mit Link «In Bexio öffnen».
 5. In Bexio prüfen, QR-Rechnung erstellen und versenden.
 
+**Rechnungsnummer:** Das Skript (ab Version 6) schaut in Bexio nach der höchsten
+vorhandenen Rechnungsnummer und schickt die nächste mit, z. B. nach RE-00164 die RE-00165.
+Gelöschte Entwürfe hinterlassen so keine Lücke. Auch Rechnungen, die direkt in Bexio
+geschrieben werden (z. B. vom Geschäftspartner), werden berücksichtigt.
+
 ## Sicherheit
 - Google-Konto mit **Zwei-Faktor-Anmeldung** schützen.
 - Nach 10 falschen Passwörtern sperrt sich der Dienst für 1 Stunde.
