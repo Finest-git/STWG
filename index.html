@@ -27,8 +27,9 @@ html:not(.nd) .nd-only{display:none!important} html.nd .classic-only{display:non
 :root.nd[data-accent=gold][data-theme="dark"]{--pri:#e3c25a;--pri-ink:#2a2000;--pri-soft:#352c10}
 html.nd .crest{filter:drop-shadow(0 1px 2px rgba(0,0,0,.3))}
 /* D1 Kopfbereich */
-html.nd .hero{display:flex;flex-direction:column;gap:12px;border-radius:22px;padding:16px 16px 18px;color:#fff;box-shadow:var(--shadow-l);
-  background:linear-gradient(160deg,color-mix(in srgb,var(--acc) 88%,#000) 0%,color-mix(in srgb,var(--acc) 60%,transparent) 100%),url(karte.webp) center/cover,var(--acc)}
+html.nd .hero{display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-height:200px;border-radius:22px;padding:16px 16px 18px;color:#fff;box-shadow:var(--shadow-l);
+  background:linear-gradient(180deg,rgba(20,14,30,.45) 0%,rgba(20,14,30,0) 35%,rgba(20,14,30,.1) 55%,rgba(20,14,30,.72) 100%),url(kopf.webp) 50% 40%/cover,#3a2a3a}
+html.nd .hero .brand{text-shadow:0 1px 6px rgba(0,0,0,.5)} html.nd .hero .sub{text-shadow:0 1px 6px rgba(0,0,0,.6)}
 html.nd .hero .brand{color:#fff}
 html.nd .hero h1{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.35)}
 html.nd .hero .sub{color:rgba(255,255,255,.88)}
@@ -41,7 +42,7 @@ html.nd .stats .stat.zero{--sc:var(--good)}
 /* D3 Symbolreihe */
 .qrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .qr{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:4px 0;cursor:pointer;font-size:12.5px;font-weight:700;color:var(--ink);text-align:center}
-.qr i{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:var(--kc);background:color-mix(in srgb,var(--kc) 14%,var(--surface));border:1px solid color-mix(in srgb,var(--kc) 25%,transparent);box-shadow:var(--shadow);transition:transform .15s}
+.qr i{width:58px;height:58px;display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.28));transition:transform .15s}.qr i svg{width:58px;height:58px;display:block}
 .qr:active i{transform:scale(.92)}
 /* D4 Liegenschaftskarten */
 html.nd .unit{border-left-width:10px;border-radius:18px;background-image:linear-gradient(100deg,color-mix(in srgb,var(--uc,transparent) 24%,transparent),transparent 65%);transition:transform .15s,box-shadow .15s}
@@ -424,7 +425,7 @@ details.ivs{border:1px solid var(--line);border-radius:12px;padding:8px 12px}det
 'use strict';
 
 /* Versionsnummer: bei jedem Hochladen um 1 erhöhen, dann siehst du unten in der App, ob das Update angekommen ist. */
-var APPV='40';
+var APPV='41';
 
 /* ---------- Hilfsfunktionen ---------- */
 var $ = function(s, r){ return (r||document).querySelector(s); };
@@ -1723,12 +1724,19 @@ function damageRows(list,showUnit){
       (e.sev==='Hoch'?'<span class="pill bad">Dringlich</span>':'')+checkBtn(e,false)+'</div>';
   }).join('');
 }
-function qr(act,k,c,ic,label){ return '<button class="qr" data-act="'+act+'"'+(k?' data-k="'+k+'"':'')+' style="--kc:var(--c-'+c+')"><i>'+svg(ic,24)+'</i>'+label+'</button>'; }
+var DUO={
+ cam:['#d6455f','#8e1f36','<rect x="10" y="17" width="36" height="25" rx="5" fill="#fff"/><path d="M19 17l3-5h12l3 5z" fill="#fff"/><circle cx="28" cy="29.5" r="8.5" fill="C2"/><circle cx="28" cy="29.5" r="4.5" fill="C1"/><circle cx="25.8" cy="27.3" r="1.6" fill="#fff" opacity=".8"/><rect x="38" y="20.5" width="4.5" height="2.8" rx="1.2" fill="C1"/><path d="M44 6l-3.5 6h3l-2.5 6" stroke="#ffd54a" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'],
+ rec:['#b9549e','#6e2460','<path d="M12 8h26v36l-3.2-2.2-3.3 2.2-3.2-2.2-3.3 2.2-3.2-2.2-3.3 2.2L12 44z" fill="#fff"/><path d="M17 16h16M17 22h16M17 28h10" stroke="C1" stroke-width="2.6" stroke-linecap="round"/><circle cx="40" cy="38" r="9" fill="#ffcf4a" stroke="#c9961a" stroke-width="2"/><text x="40" y="41.6" text-anchor="middle" font-size="9.5" font-weight="800" fill="#8a6200" font-family="system-ui,sans-serif">Fr</text>'],
+ inv:['#2f9e5b','#165c33','<path d="M13 7h19l9 9v31H13z" fill="#fff"/><path d="M32 7v9h9" fill="C2" opacity=".35"/><text x="27" y="31" text-anchor="middle" font-size="10" font-weight="900" fill="C2" font-family="system-ui,sans-serif">CHF</text><path d="M18 37h18" stroke="C1" stroke-width="2.4" stroke-linecap="round"/><circle cx="41" cy="41" r="8" fill="C1" stroke="#fff" stroke-width="2.4"/><path d="M37.3 41l2.6 2.6 4.6-5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'],
+ log:['#4f78b8','#22416f','<rect x="11" y="10" width="28" height="36" rx="4" fill="#fff"/><rect x="18" y="6.5" width="14" height="7" rx="2.5" fill="C2"/><path d="M16 20h17M16 26h12" stroke="C1" stroke-width="2.6" stroke-linecap="round"/><circle cx="38" cy="37" r="10" fill="C1" stroke="#fff" stroke-width="2.4"/><path d="M38 31.5V37l3.5 2.3" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>']
+};
+function duo(n){ var d=DUO[n]; return '<svg viewBox="0 0 56 56" aria-hidden="true"><defs><linearGradient id="duo-'+n+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+d[0]+'"/><stop offset="1" stop-color="'+d[1]+'"/></linearGradient></defs><path d="M28 1C47 1 55 9 55 28S47 55 28 55 1 47 1 28 9 1 28 1Z" fill="url(#duo-'+n+')"/><g transform="translate(1.5,1.5) scale(.95)">'+d[2].replace(/C1/g,d[0]).replace(/C2/g,d[1])+'</g></svg>'; }
+function qr(act,k,n,label){ return '<button class="qr" data-act="'+act+'"'+(k?' data-k="'+k+'"':'')+'><i>'+duo(n)+'</i>'+label+'</button>'; }
 function todayView(){
   var now=new Date();
   var h='<div class="hero"><div class="brand"><img src="logo.png" alt="flims finest">flims finest</div>'+
     '<header class="top"><div><h1>'+greet()+'</h1><p class="sub">'+WDL[now.getDay()]+', '+now.getDate()+'. '+MONTHS[now.getMonth()]+' '+now.getFullYear()+'</p></div>'+
-    (S.units.length?'<button class="btn primary" data-act="quick">+ Erfassen</button>':'')+'</header></div>'+(S.units.length?'<div class="qrow nd-only">'+qr('quick-photo','','damage',ICON.camera,'Schaden-Foto')+qr('quick-receipt','','expense',ICON.expense,'Quittung')+qr('quick-k','invoice','invoice',ICON.invoice,'Rechnung')+qr('quick-k','log','log',ICON.log,'Rapport')+'</div>':'')+(S.units.length?'<div class="actions classic-only" style="margin:-4px 0 12px"><button class="btn" data-act="quick-photo">Schaden fotografieren</button><button class="btn" data-act="quick-receipt">Quittung fotografieren</button></div>':'')+modeNote();
+    (S.units.length?'<button class="btn primary" data-act="quick">+ Erfassen</button>':'')+'</header></div>'+(S.units.length?'<div class="qrow nd-only">'+qr('quick-photo','','cam','Schaden-Foto')+qr('quick-receipt','','rec','Quittung')+qr('quick-k','invoice','inv','Rechnung')+qr('quick-k','log','log','Rapport')+'</div>':'')+(S.units.length?'<div class="actions classic-only" style="margin:-4px 0 12px"><button class="btn" data-act="quick-photo">Schaden fotografieren</button><button class="btn" data-act="quick-receipt">Quittung fotografieren</button></div>':'')+modeNote();
   if(S.err) h+='<div class="note">Die Daten konnten nicht gelesen werden ('+esc(S.err)+'). Bitte Seite neu laden.</div>';
   if(!S.units.length){
     return h+'<div class="empty"><h2>Willkommen</h2>'+
