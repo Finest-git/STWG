@@ -426,7 +426,7 @@ details.ivs{border:1px solid var(--line);border-radius:12px;padding:8px 12px}det
 'use strict';
 
 /* Versionsnummer: bei jedem Hochladen um 1 erhöhen, dann siehst du unten in der App, ob das Update angekommen ist. */
-var APPV='49';
+var APPV='50';
 
 /* ---------- Hilfsfunktionen ---------- */
 var $ = function(s, r){ return (r||document).querySelector(s); };
@@ -1000,7 +1000,7 @@ document.addEventListener('change',function(ev){ var t=ev.target; if(t && t.name
 
 /* ---------- Auswertungen ---------- */
 function hrs(n){ return Number(n||0).toLocaleString('de-CH',{maximumFractionDigits:2}); }
-function hourDate(e){ return e.kind==='log'?(e.date||''):(e.wdate||eDate(e)||''); }
+function hourDate(e){ return e.kind==='log'?(e.date||''):(e.wdate||(e.kind==='task'&&e.status==='Erledigt'&&e.lastDone)||eDate(e)||''); }
 function hourCounts(e){ return e.kind==='log' || ((e.kind==='task'||e.kind==='damage') && e.rep!=='Nein'); }
 function sumHours(unitId,pref,house){
   var s=0; S.entries.forEach(function(e){ if(hourCounts(e) && unitById(e.unit) && (!unitId||e.unit===unitId) && (!house||e.house===house) && String(hourDate(e)).indexOf(pref)===0) s+=Number(e.hours)||0; });
@@ -2050,6 +2050,8 @@ function sectionView(u){
   if(k==='log'){
     var n=new Date(), ym=ymd().slice(0,7), pm=ymd(new Date(n.getFullYear(),n.getMonth()-1,1)).slice(0,7), sum=function(p){ return sumHours(S.unitId,p,S.house); };
     h+='<div class="sum"><div class="stat"><b>'+hrs(sum(ym))+'</b><span>Std. '+MONTHS[n.getMonth()]+'</span></div><div class="stat"><b>'+hrs(sum(pm))+'</b><span>Std. Vormonat</span></div><div class="stat"><b>'+hrs(sum(String(n.getFullYear())))+'</b><span>Std. '+n.getFullYear()+'</span></div></div>';
+    var ext=S.entries.filter(function(e){ return e.unit===S.unitId && e.kind!=='log' && hourCounts(e) && (!S.house||e.house===S.house) && (Number(e.hours)||0)>0 && String(hourDate(e)).indexOf(ym)===0; });
+    if(ext.length){ var eh=0; ext.forEach(function(e){ eh+=Number(e.hours)||0; }); h+='<p class="hint">Im '+MONTHS[n.getMonth()]+' sind <b>'+hrs(eh)+' Std.</b> aus Aufgaben und Schäden mitgezählt: '+ext.map(function(e){ return '<button class="linkbtn" data-act="open-entry" data-id="'+esc(e.id)+'">'+esc(e.title)+' ('+hrs(e.hours)+')</button>'; }).join(', ')+'</p>'; }
   }
   var canHide=(k==='task'||k==='damage'||k==='appointment');
   var hidden=canHide?list.filter(function(e){ return !isOpen(e); }).length:0;
@@ -2679,20 +2681,27 @@ function toggleEntry(id){
   var e=entryById(id); if(!e) return;
   var body=Object.assign({},e,{updated:Date.now()}); delete body.id;
   var prev=Object.assign({},e); delete prev.id;
-  var msg='';
+  var msg='', logId='';
   if(e.kind==='task' && STEP[e.repeat] && e.status!=='Erledigt'){
     body.lastDone=ymd(); body.due=nextAfterToday(e.due,e.repeat); body.status='Offen';
     msg='Erledigt. Nächstes Mal am '+fmtDate(body.due)+'.';
+    // Stunden dieser Runde als eigenen Rapport ablegen, sonst wandern sie mit der Fälligkeit weiter
+    if((Number(e.hours)||0)>0 && e.rep!=='Nein'){
+      logId=newId();
+      saveDoc('entries',logId,{unit:e.unit,kind:'log',title:e.title,date:e.wdate||ymd(),hours:Number(e.hours),house:e.house||'',area:e.area||'',notes:'Aus wiederkehrender Aufgabe',fromTask:id,photos:[],created:Date.now(),updated:Date.now()});
+      body.hours=''; body.wdate='';
+      msg+=' '+hrs(e.hours)+' Std. im Rapport gespeichert.';
+    }
   }else if(e.kind==='task'){
     body.status = e.status==='Erledigt'?'Offen':'Erledigt'; if(body.status==='Erledigt'){ body.lastDone=ymd(); msg=funOn()?pick(DONEL):'Erledigt.'; } else msg='Wieder offen.';
   }else{
     body.status = e.status==='Behoben'?'Gemeldet':'Behoben'; msg=body.status==='Behoben'?(funOn()?'Behoben. '+pick(['Dicht ist dicht.','Das sitzt wieder.','Wieder alles im Lot.']):'Als behoben markiert.'):'Wieder offen.';
   }
-  toast(msg,undoTo(id,prev));
+  toast(msg,undoTo(id,prev,logId));
   saveDoc('entries',id,body).catch(function(){ toast('Speichern fehlgeschlagen.'); });
 }
-function undoTo(id,prev){
-  return function(){ saveDoc('entries',id,prev).then(function(){ toast('Rückgängig gemacht.'); }).catch(function(){ toast('Rückgängig fehlgeschlagen.'); }); };
+function undoTo(id,prev,logId){
+  return function(){ if(logId) delDoc('entries',logId); saveDoc('entries',id,prev).then(function(){ toast('Rückgängig gemacht.'); }).catch(function(){ toast('Rückgängig fehlgeschlagen.'); }); };
 }
 document.addEventListener('click',function(ev){
   var el=ev.target.closest('[data-act]'); if(!el) return;
