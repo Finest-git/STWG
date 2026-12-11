@@ -17,7 +17,7 @@
  *   APP_PASSWORT  = langes Passwort (mind. 16 Zeichen), das gleiche wie in der App
  *   BEXIO_TOKEN   = Bexio Personal Access Token
  */
-var VERSION = 8;
+var VERSION = 9;
 var API = 'https://api.bexio.com';
 
 function doPost(e) {
@@ -128,15 +128,22 @@ function createContact(token, d) {
     contact_type_id: d.type === 'firma' ? 1 : 2,
     name_1: last,
     name_2: d.type === 'firma' ? null : (str(d.first, 120) || null),
-    address: street || null,
     street_name: m ? m[1] : (street || null),
     house_number: m ? m[2] : null,
     postcode: str(d.zip, 12) || null,
     city: str(d.city, 80) || null,
     user_id: uid, owner_id: uid
   };
-  var c = bx(token, 'post', '/2.0/contact', body);
-  return { ok: true, id: c.id };
+  // Meldet Bexio ein unbekanntes Feld, wird es weggelassen und nochmals versucht.
+  for (var i = 0; i < 4; i++) {
+    try { return { ok: true, id: bx(token, 'post', '/2.0/contact', body).id }; }
+    catch (err) {
+      var m = err.code === 422 && String(err.message).match(/extra form field named \\?"(\w+)/);
+      if (!m || !(m[1] in body)) throw err;
+      delete body[m[1]];
+    }
+  }
+  throw new Error('Kontakt konnte nicht angelegt werden.');
 }
 
 function num(v) { var n = Number(v); if (!isFinite(n)) throw new Error('Ungültige Zahl.'); return n; }
