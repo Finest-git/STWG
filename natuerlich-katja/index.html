@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="de-CH" data-oil="orange">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aromamassage in Flims | natuerlich-katja</title>
+<meta name="description" content="Aromamassagen und Duftberatung bei Katja Krein in Flims-Dorf. Harmonie, Melodie, Energie und Balance: 20 bis 60 Minuten mit ätherischen Ölen, ab 40 Franken.">
+<link rel="canonical" href="https://www.natuerlich-katja.ch/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_CH">
+<meta property="og:title" content="Riech mal. Aromamassage in Flims">
+<meta property="og:description" content="Aromamassagen und Duftberatung bei Katja Krein in Flims-Dorf.">
+<meta property="og:url" content="https://www.natuerlich-katja.ch/">
+<meta name="theme-color" content="#f29a2e">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/fahkwang-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/overlock-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"HealthAndBeautyBusiness","name":"natuerlich-katja","url":"https://www.natuerlich-katja.ch/","telephone":"+41763753315","email":"natuerlichkatja@gmail.com","founder":{"@type":"Person","name":"Katja Krein"},"address":{"@type":"PostalAddress","streetAddress":"Via Nova 11","postalCode":"7017","addressLocality":"Flims-Dorf","addressRegion":"GR","addressCountry":"CH"},"sameAs":["https://www.instagram.com/natuerlich_katja"],"makesOffer":[{"@type":"Offer","name":"Harmonie, Rücken und Füsse (50 Minuten)","price":"90","priceCurrency":"CHF"},{"@type":"Offer","name":"Harmonie, Hände (20 Minuten)","price":"40","priceCurrency":"CHF"},{"@type":"Offer","name":"Melodie (30 Minuten)","price":"55","priceCurrency":"CHF"},{"@type":"Offer","name":"Energie (pro Stunde)","price":"120","priceCurrency":"CHF"},{"@type":"Offer","name":"Balance, Beratung (pro Stunde)","price":"120","priceCurrency":"CHF"}]}
+</script>
+</head>
+<body>
+<a class="skip" href="#inhalt">Zum Inhalt</a>
+
+<div class="hero" id="start">
+  <canvas id="duft" aria-hidden="true"></canvas>
+  <header class="top">
+    <a class="marke" href="#start" aria-label="natürlich Katja, Startseite"><i></i></a>
+    <nav aria-label="Hauptnavigation">
+      <a href="#behandlungen">Behandlungen</a>
+      <a href="#wirkung">Wirkung</a>
+      <a href="#katja">Über mich</a>
+      <a href="#kontakt">Kontakt</a>
+    </nav>
+  </header>
+
+  <main class="hero-text" id="inhalt">
+    <h1>Riech mal.</h1>
+    <div class="hero-unten">
+      <p class="lead">Aromamassagen und Duftberatung bei Katja in Flims. Wählen Sie ein Öl, und diese Seite nimmt seine Stimmung an.</p>
+      <p class="taten"><a class="knopf" href="#kontakt">Termin anfragen</a> <a class="textlink" href="#behandlungen">Behandlungen und Preise</a></p>
+    </div>
+  </main>
+
+  <form class="oele" aria-label="Öl wählen">
+    <p class="gewaehlt" aria-live="polite"><strong id="oel-name">Wild Orange</strong> <span id="oel-satz">Lebensfreude pur</span></p>
+    <button type="button" class="ziehen" id="ziehen" hidden>Blind ziehen</button>
+    <fieldset>
+      <legend class="nur-vorlesen">Acht ätherische Öle</legend>
+      <div class="reihe" id="reihe"></div>
+    </fieldset>
+  </form>
+</div>
+
+<section class="angebot" id="behandlungen">
+  <h2>Wie viel Zeit schenken Sie sich?</h2>
+  <p class="einstieg">Von zwanzig Minuten für die Hände bis zur ausführlichen Massage. Alle Behandlungen finden bei Katja in Flims-Dorf statt.</p>
+
+  <div class="liste">
+    <article>
+      <div class="dauer"><b>20</b> Min.</div>
+      <div class="was">
+        <i class="zeichen harmonie" aria-hidden="true"></i>
+        <h3>Harmonie <em>Hände</em></h3>
+        <p>Sie wählen eines von acht Ölen. Es wird auf verschiedene Weise auf beide Hände aufgetragen, löst Verspannungen und entspannt den ganzen Körper.</p>
+        <p class="ihr-oel">Ihr Öl im Moment: <b data-oelname>Wild Orange</b></p>
+      </div>
+      <div class="preis"><span>CHF 40</span><a class="knopf klein" href="#kontakt" data-wahl="Harmonie Hände (20 Min.)">Anfragen<span class="nur-vorlesen">: Harmonie Hände</span></a></div>
+    </article>
+
+    <article>
+      <div class="dauer"><b>30</b> Min.</div>
+      <div class="was">
+        <i class="zeichen melodie" aria-hidden="true"></i>
+        <h3>Melodie</h3>
+        <p>Karten führen Sie zu Ihrem Öl und zu einem Satz, der Ihnen guttut. Während der Handmassage verbinden wir beides zu einem Duftanker.</p>
+        <p class="ihr-oel">Zum Mitnehmen: ein kleiner Rollon mit Ihrem Öl.</p>
+      </div>
+      <div class="preis"><span>CHF 55</span><a class="knopf klein" href="#kontakt" data-wahl="Melodie (30 Min.)">Anfragen<span class="nur-vorlesen">: Melodie</span></a></div>
+    </article>
+
+    <article>
+      <div class="dauer"><b>50</b> Min.</div>
+      <div class="was">
+        <i class="zeichen harmonie" aria-hidden="true"></i>
+        <h3>Harmonie <em>Rücken und Füsse</em></h3>
+        <p>Acht Öle und Mischungen, nacheinander auf Rücken und Füsse aufgetragen. Entspannung, Stärkung, Regeneration und Aktivierung in einer Behandlung.</p>
+        <p class="ihr-oel">In der Ausführung der AromaTouch Technique™.</p>
+      </div>
+      <div class="preis"><span>CHF 90</span><a class="knopf klein" href="#kontakt" data-wahl="Harmonie Rücken und Füsse (50 Min.)">Anfragen<span class="nur-vorlesen">: Harmonie Rücken und Füsse</span></a></div>
+    </article>
+
+    <article>
+      <div class="dauer"><b class="wort">Individuell</b></div>
+      <div class="was">
+        <i class="zeichen energie" aria-hidden="true"></i>
+        <h3>Energie</h3>
+        <p>Eine Aromamassage mit fliessenden Griffen und Ölen, die nach einem Vorgespräch für Sie zusammengestellt werden. Für alle, die Stress loslassen und Energie tanken möchten.</p>
+        <details>
+          <summary>Welche Öle passen wozu?</summary>
+          <dl>
+            <div><dt>Ruhe und Balance</dt><dd>Lavendel, Weihrauch</dd></div>
+            <div><dt>Muskeln und Gelenke</dt><dd>Wintergreen, Pfefferminze</dd></div>
+            <div><dt>Angenehmes Bauchgefühl</dt><dd>Fenchel, Ingwer</dd></div>
+            <div><dt>Stärkung</dt><dd>Nelke, Zitrone</dd></div>
+            <div><dt>Leichtigkeit</dt><dd>Bergamotte, Orange</dd></div>
+          </dl>
+        </details>
+      </div>
+      <div class="preis"><span>CHF 120 <small>pro Stunde</small></span><a class="knopf klein" href="#kontakt" data-wahl="Energie (individuell)">Anfragen<span class="nur-vorlesen">: Energie</span></a></div>
+    </article>
+
+    <article>
+      <div class="dauer"><b class="wort">Beratung</b></div>
+      <div class="was">
+        <i class="zeichen balance" aria-hidden="true"></i>
+        <h3>Balance</h3>
+        <p>Sie möchten ätherische Öle selbst anwenden: für Ihr Wohlbefinden, in der Hautpflege oder im Haushalt. Sie erhalten eine Empfehlung, die zu Ihnen passt.</p>
+        <details>
+          <summary>So läuft die Beratung ab</summary>
+          <ul>
+            <li>Einführung in die Welt der ätherischen Öle</li>
+            <li>Anamnese</li>
+            <li>Zusammenstellung Ihrer Anwendungsempfehlung</li>
+            <li>Nachgespräch</li>
+          </ul>
+        </details>
+      </div>
+      <div class="preis"><span>CHF 120 <small>pro Stunde</small></span><a class="knopf klein" href="#kontakt" data-wahl="Balance (Beratung)">Anfragen<span class="nur-vorlesen">: Balance</span></a></div>
+    </article>
+  </div>
+  <p class="hinweis">Die Aromamassagen sind sanfte Wellnessanwendungen und ersetzen keine medizinische oder therapeutische Behandlung.</p>
+</section>
+
+<section class="wirkung" id="wirkung">
+  <h2>Ein Duft nimmt zwei Wege</h2>
+  <div class="wege">
+    <div>
+      <h3>Durch die Nase</h3>
+      <p>Beim Riechen gelangen die Duftstoffe ins limbische System. Dort sitzen Gefühle und Erinnerungen. Darum kann ein einziger Atemzug eine Stimmung verändern.</p>
+    </div>
+    <div>
+      <h3>Über die Haut</h3>
+      <p>Die Haut ist unser grösstes Organ. Bei einer Massage kommt zum Öl die Berührung hinzu, und mit ihr ein Gefühl von Entspannung und Geborgenheit.</p>
+    </div>
+  </div>
+</section>
+
+<section class="katja" id="katja">
+  <blockquote><p>«Oh wie schön die Vögel zwitschern. Riech mal, wie toll die Natur hier duftet. Oh wie schön die Sterne funkeln.»</p></blockquote>
+  <div class="geschichte">
+    <img src="bilder/katja.webp" width="678" height="1024" loading="lazy" decoding="async" alt="Katja Krein lächelt in die Sonne">
+    <div>
+      <h2>So eine Person bin ich.</h2>
+      <p>Hallo, ich bin Katja und wohne mit meinem Mann und unseren beiden Kindern in den Bündner Bergen. Düfte faszinieren mich, seit ich als Kind Räucherstäbchen vom Markt nach Hause trug.</p>
+      <p>Nach der Geburt meiner Kinder habe ich mich intensiv mit natürlichen Hilfsmitteln beschäftigt und 2020 die ätherischen Öle für mich entdeckt. Im Sommer 2024 entschied ich mich für die Ausbildung zur therapeutisch geprüften Aroma-Fachberaterin. Seit Juni 2025 gibt es meine eigene Aromapraxis.</p>
+      <p>Ich freue mich auf Sie.</p>
+    </div>
+  </div>
+</section>
+
+<section class="kontakt" id="kontakt">
+  <div class="k-links">
+    <h2>Schreiben Sie mir.</h2>
+    <p class="gross"><a href="tel:+41763753315">076 375 33 15</a><br><a href="mailto:natuerlichkatja@gmail.com">natuerlichkatja@gmail.com</a></p>
+    <address>natuerlich-katja<br>Via Nova 11<br>7017 Flims-Dorf</address>
+    <p><a href="https://www.google.com/maps/search/?api=1&amp;query=Via+Nova+11+7017+Flims" rel="noopener">Weg anzeigen</a> &nbsp; <a href="https://www.instagram.com/natuerlich_katja" rel="noopener">Instagram</a></p>
+  </div>
+  <form id="anfrage" action="mailto:natuerlichkatja@gmail.com" method="post" enctype="text/plain">
+    <label>Behandlung
+      <select name="Behandlung" id="behandlung">
+        <option>Ich lasse mich beraten</option>
+        <option>Harmonie Hände (20 Min.)</option>
+        <option>Melodie (30 Min.)</option>
+        <option>Harmonie Rücken und Füsse (50 Min.)</option>
+        <option>Energie (individuell)</option>
+        <option>Balance (Beratung)</option>
+      </select></label>
+    <label>Name <input name="Name" autocomplete="name" required></label>
+    <label>Telefon oder E-Mail <input name="Erreichbar" required></label>
+    <label>Wunschtermin und Nachricht <textarea name="Nachricht" rows="4"></textarea></label>
+    <button class="knopf" type="submit">E-Mail vorbereiten</button>
+    <p class="form-info" id="form-info" role="status">Ihr E-Mail-Programm öffnet sich mit der fertigen Anfrage. Sie müssen sie nur noch senden.</p>
+  </form>
+</section>
+
+<footer>
+  <span>natuerlich-katja, Katja Krein</span>
+  <a href="impressum.html">Impressum</a>
+  <a href="datenschutz.html">Datenschutz</a>
+</footer>
+<script src="duft.js" defer></script>
+</body>
+</html>
