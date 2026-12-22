@@ -84,6 +84,16 @@ html.nd body.printing #report .iv-pay{border-top-color:var(--acc)}
 .lkb{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--surface);font-weight:700;font-size:14.5px;cursor:pointer}
 .lkb.on{border:2px solid var(--pri);background:var(--pri-soft)}
 .lksw{width:18px;height:18px;border-radius:50%;display:inline-block}
+/* Mehr-Menü, Monatsabschluss, Aufgaben beim Stopp */
+.morebtn{display:flex;flex-direction:column;align-items:center;gap:1px;margin:4px auto 0;width:100%;max-width:420px;white-space:normal}.morebtn small{font-size:12px;font-weight:500;color:var(--muted)}
+.moregrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.mbtn{display:flex;gap:10px;align-items:center;text-align:left;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;min-height:62px}
+.mbtn .mi{font-size:22px;line-height:1;flex:none}.mbtn b{display:block;font-size:14.5px}.mbtn small{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.mapshow{width:100%}.maphide{text-align:center;margin-top:-8px}
+.mclose .mcrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
+.mcn{display:flex;align-items:center;gap:4px 8px;min-width:0;flex:1 1 180px;flex-wrap:wrap}.mcn b{min-width:0}.mcn small{color:var(--muted);white-space:nowrap;flex-basis:100%;padding-left:18px}
+.mca{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tmrtasks{margin:12px 0 4px}.tt{display:flex;gap:10px;align-items:flex-start;padding:8px 2px;border-bottom:1px solid var(--line);cursor:pointer}.tt input{width:20px;height:20px;margin-top:2px;flex:none}.tt small{display:block;color:var(--muted);font-size:12.5px}
 /* Einsatz-Uhr und Schnellwahl */
 #nav{flex-wrap:wrap}
 .tmr{flex:0 0 100%;width:100%;min-width:0;display:flex;align-items:center;gap:8px;max-width:520px;margin:0 auto 6px;padding:6px 6px 6px 12px;border-radius:14px;background:color-mix(in srgb,var(--pri) 16%,var(--surface));border:1px solid color-mix(in srgb,var(--pri) 45%,transparent)}
@@ -441,7 +451,7 @@ details.ivs{border:1px solid var(--line);border-radius:12px;padding:8px 12px}det
 'use strict';
 
 /* Versionsnummer: bei jedem Hochladen um 1 erhöhen, dann siehst du unten in der App, ob das Update angekommen ist. */
-var APPV='51';
+var APPV='52';
 
 /* ---------- Hilfsfunktionen ---------- */
 var $ = function(s, r){ return (r||document).querySelector(s); };
@@ -897,6 +907,7 @@ function mapUIHTML(){
   h+='<div class="mapnote"><span class="hint">Anderen Ausschnitt verwenden?</span><button class="btn small" data-act="map-img">Kartenbild ändern</button></div>';
   return h;
 }
+function mapHidden(){ try{ return localStorage.getItem('stwg-map-hide')==='1'; }catch(e){ return false; } }
 function mapPanel(){
   var id=mapImgId(), head='<input type="file" id="mapfile" accept="image/*" hidden>';
   if(!id){
@@ -1011,7 +1022,7 @@ async function mapFile(file){
     S.mv=null; toast('Kartenbild gespeichert. Jetzt Liegenschaften platzieren.'); render();
   }catch(e){ toast('Das Bild konnte nicht gespeichert werden.'); }
 }
-document.addEventListener('change',function(ev){ var t=ev.target; if(t && t.name==='bxc'){ var nw=$('#bx-new'); if(nw) nw.hidden=t.value!=='new'; } if(t && t.id==='bx-type'){ var f=$('#bx-first'); if(f) f.closest('.fld').hidden=t.value==='firma'; } if(t && t.id==='mapfile' && t.files && t.files[0]){ mapFile(t.files[0]); t.value=''; } });
+document.addEventListener('change',function(ev){ var t=ev.target; if(t && t.closest && t.closest('.tmrtasks')){ var ft=$('#f_title'); if(ft){ var sel=Array.prototype.map.call(document.querySelectorAll('.tmrtasks input:checked'),function(c){ return c.getAttribute('data-t'); }); if(!ft.value.trim()||ft.getAttribute('data-auto')==='1'){ ft.value=sel.join(', '); ft.setAttribute('data-auto',sel.length?'1':''); } } } if(t && t.name==='bxc'){ var nw=$('#bx-new'); if(nw) nw.hidden=t.value!=='new'; } if(t && t.id==='bx-type'){ var f=$('#bx-first'); if(f) f.closest('.fld').hidden=t.value==='firma'; } if(t && t.id==='mapfile' && t.files && t.files[0]){ mapFile(t.files[0]); t.value=''; } });
 
 /* ---------- Auswertungen ---------- */
 function hrs(n){ return Number(n||0).toLocaleString('de-CH',{maximumFractionDigits:2}); }
@@ -1466,6 +1477,30 @@ function billRows(rt,sh,sm,sx){
     (sm?'<tr><td>Material</td><td class="n">'+chf(sm)+'</td></tr>':'')+(sx?'<tr><td>Auslagen (Quittungen)</td><td class="n">'+chf(sx)+'</td></tr>':'')+
     '<tr><td><b>Total CHF'+(rt?'':' (ohne Arbeit, kein Stundensatz)')+'</b></td><td class="n"><b>'+chf(w+sm+sx)+'</b></td></tr></table>';
 }
+/* Monatsabschluss: ab dem 24. für den laufenden Monat, bis zum 7. für den Vormonat */
+function mcYm(){ var n=new Date(), d=n.getDate(); if(d>=24) return ymd().slice(0,7); if(d<=7) return ymd(new Date(n.getFullYear(),n.getMonth()-1,1)).slice(0,7); return ''; }
+function mcDone(ym){ try{ return JSON.parse(localStorage.getItem('stwg-mc-'+ym)||'{}'); }catch(e){ return {}; } }
+function mcRows(ym){
+  return sortedUnits().map(function(u){
+    var h=sumHours(u.id,ym), m=0, x=0;
+    monthItems(u.id,ym).forEach(function(e){ m+=Number(e.material)||0; }); monthExp(u.id,ym).forEach(function(e){ x+=Number(e.amount)||0; });
+    var inv=S.entries.filter(function(e){ return e.kind==='invoice'&&e.unit===u.id&&e.period===ym; })[0];
+    return {u:u,h:h,m:m,x:x,chf:h*rateOf(u)+m+x,inv:inv};
+  }).filter(function(r){ return r.h||r.m||r.x||r.inv; });
+}
+function monthCloseCard(){
+  var ym=mcYm(); if(!ym) return ''; var dn=mcDone(ym); if(dn.hide) return '';
+  var rows=mcRows(ym); if(!rows.length) return '';
+  var open=rows.filter(function(r){ return !r.inv&&!dn[r.u.id]; });
+  return '<section class="panel mclose"><h2 class="ph2">Monat abschliessen · '+esc(monthLabel(ym))+'<i>'+(open.length?open.length+' offen':'fertig')+'</i></h2>'+
+    rows.map(function(r){
+      var st=r.inv?'<span class="pill good">Rechnung'+(r.inv.bexioNr?' '+esc(r.inv.bexioNr):'')+'</span>':dn[r.u.id]?'<span class="pill">erledigt</span>':'';
+      return '<div class="mcrow"><div class="mcn">'+udot(r.u)+'<b>'+esc(r.u.name)+'</b><small>'+hrs(r.h)+' Std.'+(r.chf?' · CHF '+chf(r.chf):'')+'</small></div><div class="mca">'+st+
+        '<button class="btn small" data-act="mc-rep" data-id="'+esc(r.u.id)+'" data-k="'+ym+'">Rapport</button>'+
+        (r.inv?'':'<button class="btn small primary" data-act="mc-inv" data-id="'+esc(r.u.id)+'" data-k="'+ym+'">Rechnung</button><button class="btn small ghost" data-act="mc-skip" data-id="'+esc(r.u.id)+'" data-k="'+ym+'" aria-label="Ohne Rechnung abhaken">✓</button>')+'</div></div>';
+    }).join('')+
+    '<p class="hint" style="padding:4px 16px 14px">«Rechnung» übernimmt Stunden, Material und Quittungen des Monats. «✓» hakt eine Liegenschaft ohne Rechnung ab. <button class="linkbtn" data-act="mc-hide" data-k="'+ym+'">Ausblenden</button></p></section>';
+}
 function monthReportHtml(sel,ym){
   var us=scopeUnits(sel), sub=(sel==='rep'?'Vertretung Geschäftspartner · ':'')+'Erstellt am '+fmtDate(ymd());
   var h=rpHead('Monatsrapport '+monthLabel(ym)+(sel==='rep'?' – Vertretung':''),sub);
@@ -1586,12 +1621,20 @@ function invRefresh(){
   $('#ivtot').innerHTML='<tr><td>Zwischentotal</td><td class="n">CHF '+chf(c.sub)+'</td></tr>'+(vat>0?'<tr><td>MWST '+esc(String(vat))+' %</td><td class="n">CHF '+chf(c.vat)+'</td></tr>':'')+'<tr class="tot"><td>Total</td><td class="n">CHF '+chf(c.tot)+'</td></tr>';
 }
 function invAddLine(l){ INV.lines=invRead(); INV.lines.push(l); $('#ivlines').innerHTML=INV.lines.map(invLineHTML).join(''); invRefresh(); var r=document.querySelectorAll('#ivlines .ivl'); var last=r[r.length-1]; if(last){ var f=l.t?last.querySelector('.ivq'):last.querySelector('.ivt'); if(f) f.focus(); } }
-function openInvoice(e,uid){
+function openInvoice(e,uid,ym){
   uid=e?e.unit:(uid||S.unitId); var u=unitById(uid); if(!u){ toast('Bitte zuerst eine Liegenschaft öffnen.'); return; }
   var st=invSettings(), rt=rateOf(u), os=unitOwners(uid);
   var bxOn=!!bxCfg().url;
   var v=e||{nr:bxOn?'':invNextNr(),date:ymd(),due:addDays(30),to:'',toName:'',toAddr:'',vat:'',notes:'',status:'Offen'};
-  INV={id:e?e.id:null,unit:uid,lines:e?JSON.parse(JSON.stringify(e.lines||[])):[{t:'Hauswartarbeiten',q:'',u:'Std.',p:rt||''}]};
+  INV={id:e?e.id:null,unit:uid,period:e?(e.period||''):(ym||''),lines:e?JSON.parse(JSON.stringify(e.lines||[])):[{t:'Hauswartarbeiten',q:'',u:'Std.',p:rt||''}]};
+  if(!e&&ym){
+    var mh=sumHours(uid,ym), mm=0, ml=[]; monthItems(uid,ym).forEach(function(x){ mm+=Number(x.material)||0; });
+    INV.lines=[]; if(mh) INV.lines.push({t:'Hauswartarbeiten '+monthLabel(ym),q:mh,u:'Std.',p:rt||''});
+    if(mm) INV.lines.push({t:'Material '+monthLabel(ym),q:1,u:'Pauschal',p:Math.round(mm*100)/100});
+    monthExp(uid,ym).forEach(function(x){ INV.lines.push({t:'Auslage: '+(x.title||'')+(x.firm?' ('+x.firm+')':'')+', '+fmtDate(x.date),q:1,u:'Pauschal',p:Number(x.amount)||0}); });
+    if(!INV.lines.length) INV.lines=[{t:'Hauswartarbeiten '+monthLabel(ym),q:'',u:'Std.',p:rt||''}];
+    v.notes='Gemäss Monatsrapport '+monthLabel(ym)+'.';
+  }
   var fld=function(id,l,inp,full){ return '<div class="fld'+(full?' full':'')+'"><label for="'+id+'">'+l+'</label>'+inp+'</div>'; };
   var h='<p class="hint" style="margin-top:-8px">'+esc(u.name)+'</p><div class="fields" id="ivbox">'+
     fld('iv-to','Rechnung an','<select id="iv-to"><option value="">Andere Person / Gast / Kunde</option>'+os.map(function(o){ return '<option value="'+esc(o.id)+'"'+(v.to===o.id?' selected':'')+'>Eigentümer: '+esc(o.title)+(o.flat?' ('+esc(o.flat)+')':'')+'</option>'; }).join('')+'</select>',1)+
@@ -1630,6 +1673,7 @@ async function invSave(print){
   var vat=$('#iv-vat').value===''?'':Number($('#iv-vat').value), c=invCalc(lines,Number(vat)||0), old=INV.id?entryById(INV.id):null, nr=$('#iv-nr').value.trim()||((bxCfg().url&&print!==true)?'':invNextNr());
   var body={unit:INV.unit,kind:'invoice',nr:nr,title:'Rechnung '+(nr||'(noch ohne Nr.)')+' · '+name,to:$('#iv-to').value,toName:name,toAddr:$('#iv-addr').value.trim(),date:$('#iv-date').value||ymd(),due:$('#iv-due').value,status:$('#iv-status').value,lines:lines,vat:vat,total:c.tot,notes:$('#iv-notes').value.trim(),photos:[],created:old&&old.created||Date.now(),updated:Date.now()};
   if(old&&old.bexioId){ body.bexioId=old.bexioId; body.bexioNr=old.bexioNr; }
+  if(INV.period) body.period=INV.period;
   var st={name:$('#is-name').value.trim(),addr:$('#is-addr').value.trim(),contact:$('#is-contact').value.trim(),iban:$('#is-iban').value.trim(),vatnr:$('#is-vatnr').value.trim()}, os=invSettings();
   var id=INV.id||newId();
   try{
@@ -1902,12 +1946,22 @@ function modeNote(){
   if(last>=lastFri16()) return '';
   return '<div class="note" style="display:flex;align-items:center;gap:10px;justify-content:space-between;padding:7px 12px;font-size:13px"><span>Sicherung fällig</span><button class="btn small" data-act="backup-save">Jetzt sichern</button></div>';
 }
+function openMore(){
+  var b=function(act,ic,t,sub,extra){ return '<button class="mbtn" data-act="'+act+'"'+(extra||'')+'><span class="mi">'+ic+'</span><span><b>'+t+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span></button>'; };
+  var g=function(t,items){ return '<div class="rp-sec">'+t+'</div><div class="moregrid">'+items.join('')+'</div>'; };
+  var gl=gdLast();
+  sheet('Mehr',
+    g('Sicherung',[b('backup-save','💾','Jetzt sichern','teilen oder speichern'),b('backup-file','📄','Als Datei','in Downloads'),b('backup-load','📂','Sicherung laden',''),b('gd-open','☁️','Google Drive',gl?'zuletzt '+new Date(gl).toLocaleDateString('de-CH'):(bxCfg().url?'noch nie':'zuerst Bexio verbinden'))])+
+    g('Auswertungen',[b('month-open','🗓️','Monatsrapport','Stunden, Material, PDF'),b('cost-open','💰','Kosten','pro Liegenschaft'),b('report-pdf','🖨️','Gesamtbericht','als PDF'),b('done-open','✅','Erledigt','was gemacht wurde')])+
+    g('Kalender',[b('ics-all','📅','Wartungen & Verträge','in den Handy-Kalender'),b('backup-ics','⏰','Freitags-Erinnerung','zum Sichern')])+
+    g('Einstellungen',[b('look-open','🎨','Design','Farben, hell/dunkel'),b('bx-open','🔗','Bexio','Verbindung'),b('fun-toggle','💬','Sprüche',funOn()?'sind an':'sind aus')]));
+}
 function backupFooter(){
   var last=0; try{ last=+localStorage.getItem(LASTBK)||0; }catch(e){}
   var t=last?new Date(last).toLocaleDateString('de-CH')+' '+new Date(last).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'}):'noch nie';
   var gl=gdLast(), gt=gl?new Date(gl).toLocaleDateString('de-CH'):'';
   return '<p class="hint" style="text-align:center;font-size:12.5px;margin:22px 0 8px">'+(gl&&Date.now()-gl<3*86400000?'Automatisch auf Google Drive gesichert · '+gt:'Daten nur auf diesem Gerät · letzte Sicherung: '+t)+'<br>'+
-   '<button class="linkbtn" data-act="backup-file">Als Datei</button> · <button class="linkbtn" data-act="backup-load">Laden</button> · <button class="linkbtn" data-act="report-pdf">Als PDF</button> · <button class="linkbtn" data-act="month-open">Monatsrapport</button> · <button class="linkbtn" data-act="cost-open">Kosten</button> · <button class="linkbtn" data-act="ics-all">Wartungen &amp; Verträge in Kalender</button> · <button class="linkbtn" data-act="done-open">Erledigt</button> · <button class="linkbtn" data-act="backup-ics">Freitags-Erinnerung (Kalender)</button> · <button class="linkbtn" data-act="look-open">Design</button> · <button class="linkbtn" data-act="bx-open">Bexio</button>'+(bxCfg().url?' · <button class="linkbtn" data-act="gd-open">Google Drive</button>':'')+' · <button class="linkbtn" data-act="fun-toggle">Sprüche '+(funOn()?'aus':'an')+'</button><br><span style="opacity:.7">Version '+APPV+'</span></p>';
+   '</p><button class="btn morebtn" data-act="more-open">☰ Mehr<small>Sicherung · Auswertungen · Einstellungen</small></button><p class="hint" style="text-align:center;font-size:12px;opacity:.7;margin:8px 0 0">Version '+APPV+'</p>';
 }
 function icsReminder(){
   var d=new Date(); d.setHours(16,0,0,0); while(d.getDay()!==5||d<=new Date()) d.setDate(d.getDate()+1);
@@ -1967,12 +2021,13 @@ function todayView(){
     '<div class="stat'+(tod.length+week.length?'':' zero')+'" style="--sc:#d9822b"><i class="sti">'+svg(ICON.appointment,16)+'</i><b>'+(tod.length+week.length)+'</b><span>Diese Woche</span>'+(multi?uchips(byUnit(tod.concat(week),function(x){ return x.u; })):'')+'</div>'+
     '<div class="stat'+(dm.length?' warn':' zero')+'" style="--sc:var(--c-damage)"><i class="sti">'+svg(ICON.damage,16)+'</i><b>'+dm.length+'</b><span>Offene Schäden</span>'+(multi?uchips(byUnit(dm,function(e){ return unitById(e.unit); })):'')+'</div>'+
     '<div class="stat'+(openTasks.length?'':' zero')+'" style="--sc:var(--c-task)"><i class="sti">'+svg(ICON.task,16)+'</i><b>'+openTasks.length+'</b><span>Offene Aufgaben</span>'+(multi?uchips(byUnit(openTasks,function(e){ return unitById(e.unit); })):'')+'</div></section>';
+  h+=monthCloseCard();
   h+=weatherCard();
-  h+=mapPanel();
   h+=dueGroup('Überfällig',late,'late',multi)+dueGroup('Heute',tod,'',multi)+dueGroup('Diese Woche',week,'',multi);
   if(!late.length&&!tod.length&&!week.length) h+='<section class="panel"><h2 class="ph2">Diese Woche</h2><p class="hint" style="padding:0 16px 16px">'+(funOn()?esc(CALML[dayIdx()%CALML.length]):'Nichts fällig. Alles im grünen Bereich.')+'</p></section>';
   if(dm.length) h+='<section class="panel"><h2 class="ph2">Offene Schäden<i>'+dm.length+'</i></h2>'+damageRows(dm.slice(0,8),multi)+'</section>';
-  h+=dueGroup('Demnächst',later.slice(0,8),'',multi);
+  h+=mapHidden()?'<button class="btn mapshow" data-act="map-toggle">Karte der Liegenschaften zeigen</button>':mapPanel()+'<div class="maphide"><button class="linkbtn" data-act="map-toggle">Karte ausblenden</button></div>';
+  if(later.length) h+=dueGroup('Demnächst',later.slice(0,S.allLater?20:4),'',multi)+(later.length>4?'<div class="maphide"><button class="linkbtn" data-act="later-all">'+(S.allLater?'Weniger anzeigen':'Alle '+Math.min(later.length,20)+' anzeigen')+'</button></div>':'');
   h+=backupFooter();
   return h;
 }
@@ -2387,7 +2442,11 @@ function tmrStop(){
   if(!unitById(t.unit)){ tmrSet(null); render(); return; }
   var ms=Date.now()-t.start, h=Math.max(0.25,Math.round(ms/900000)/4), a=new Date(t.start), b=new Date();
   var von=z2(a.getHours())+':'+z2(a.getMinutes()), bis=z2(b.getHours())+':'+z2(b.getMinutes());
-  openEntryForm(null,'log',{unit:t.unit,vals:{date:ymd(a),hours:h,house:t.house||'',notes:'Einsatz '+von+'–'+bis+' Uhr ('+tmrDur(ms)+' Std.)'},after:function(){ tmrSet(null); render(); }});
+  var due=dueItems(t.unit).filter(function(x){ return x.e.kind==='task'&&x.n<=3; }).slice(0,8);
+  var extra=due.length?'<div class="tmrtasks"><div class="rp-sec">Gleich mit abhaken?</div>'+due.map(function(x){ return '<label class="tt"><input type="checkbox" value="'+esc(x.e.id)+'" data-t="'+esc(x.e.title)+'"><span>'+esc(x.e.title)+'<small>'+(x.n<0?'überfällig':x.n===0?'heute':'in '+x.n+(x.n===1?' Tag':' Tagen'))+(STEP[x.e.repeat]?' · '+esc(x.e.repeat.toLowerCase()):'')+'</small></span></label>'; }).join('')+'</div>':'';
+  openEntryForm(null,'log',{unit:t.unit,vals:{date:ymd(a),hours:h,house:t.house||'',notes:'Einsatz '+von+'–'+bis+' Uhr ('+tmrDur(ms)+' Std.)'},extra:extra,
+    before:function(){ return Array.prototype.map.call(document.querySelectorAll('.tmrtasks input:checked'),function(c){ return c.value; }); },
+    after:function(ids){ tmrSet(null); (ids||[]).forEach(function(id){ var te=entryById(id); if(te&&isOpen(te)) toggleEntry(id); }); render(); }});
 }
 setInterval(function(){ var el=document.getElementById('tmr-t'), t=tmrGet(); if(el&&t) el.textContent=tmrDur(Date.now()-t.start); },15000);
 /* Schnellwahl im Formular: häufige Tätigkeiten dieser Liegenschaft und typische Stunden */
@@ -2420,14 +2479,16 @@ function openEntryForm(e,kind,opts){
       delete v.unitSel;
       var body=Object.assign({},e||{},v,{unit:uid,kind:kk,photos:photos,created:e&&e.created||Date.now(),updated:Date.now()}); delete body.id;
       if(kk==='asset' && !body.next && body.last && STEP[body.interval]) body.next=stepDate(body.last,body.interval);
+      var pre=opts.before?opts.before():null;
       await saveDoc('entries',id,body);
-      if(opts.after) opts.after();
+      if(opts.after) opts.after(pre);
     },
     onDelete:e?async function(){
       (e.photos||[]).forEach(function(p){ dropPhoto(p.o); if(p.e) dropPhoto(p.e); });
       await delDoc('entries',e.id);
     }:null,
     delLabel:'Eintrag löschen'});
+  if(opts.extra){ var tf=$('#f_title'); if(tf) tf.closest('.fields').insertAdjacentHTML('afterend',opts.extra); }
   quickChips(kk,unitId,!e);
 }
 
@@ -2759,6 +2820,7 @@ function undoTo(id,prev,logId){
 document.addEventListener('click',function(ev){
   var el=ev.target.closest('[data-act]'); if(!el) return;
   var a=el.getAttribute('data-act'), id=el.getAttribute('data-id'), i=Number(el.getAttribute('data-i')), k=el.getAttribute('data-k');
+  if(el.closest('.moregrid')) closeForm(false);
   if(a==='nav'){
     if(k==='units' && S.nav==='units'){ S.unitId=null; S.sec=null; }
     if(k==='cal' && S.nav!=='cal'){ S.cal.unit=''; calGoto(ymd()); }
@@ -2809,6 +2871,13 @@ document.addEventListener('click',function(ev){
   else if(a==='pdf-entry'){ var pe=entryById(id); if(pe) printHtml(pe.kind==='key'?keyPdf(pe):damagePdf(pe)); }
   else if(a==='load-example') loadExample().catch(function(){ toast('Beispiel konnte nicht geladen werden.'); });
   else if(a==='tmr-start') tmrStart(id);
+  else if(a==='map-toggle'){ try{ localStorage.setItem('stwg-map-hide',mapHidden()?'':'1'); }catch(e){} render(); }
+  else if(a==='later-all'){ S.allLater=!S.allLater; render(); }
+  else if(a==='more-open') openMore();
+  else if(a==='mc-rep'){ RPT.sel=id; RPT.ym=k; monthSheet(); }
+  else if(a==='mc-inv') openInvoice(null,id,k);
+  else if(a==='mc-skip'){ var md=mcDone(k); md[id]=1; try{ localStorage.setItem('stwg-mc-'+k,JSON.stringify(md)); }catch(e){} render(); }
+  else if(a==='mc-hide'){ var mh=mcDone(k); mh.hide=1; try{ localStorage.setItem('stwg-mc-'+k,JSON.stringify(mh)); }catch(e){} render(); toast('Monatsabschluss ausgeblendet.'); }
   else if(a==='tmr-stop') tmrStop();
   else if(a==='tmr-x'){ var tx=tmrGet(); if(tx&&window.confirm('Laufenden Einsatz verwerfen? Es wird kein Rapport erstellt.')){ tmrSet(null); render(); toast('Einsatz verworfen.'); } }
   else if(a==='qt'){ var ft=$('#f_title'), fh=$('#f_hours'), fho=$('#f_house'); if(ft) ft.value=id; if(fh&&!fh.value&&el.getAttribute('data-h')) fh.value=el.getAttribute('data-h'); if(fho&&!fho.value&&el.getAttribute('data-ho')) fho.value=el.getAttribute('data-ho'); el.parentNode.querySelectorAll('.qchip').forEach(function(c){ c.classList.toggle('on',c===el); }); }
