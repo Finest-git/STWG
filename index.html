@@ -84,6 +84,21 @@ html.nd body.printing #report .iv-pay{border-top-color:var(--acc)}
 .lkb{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--surface);font-weight:700;font-size:14.5px;cursor:pointer}
 .lkb.on{border:2px solid var(--pri);background:var(--pri-soft)}
 .lksw{width:18px;height:18px;border-radius:50%;display:inline-block}
+/* Einsatz-Uhr und Schnellwahl */
+#nav{flex-wrap:wrap}
+.tmr{flex:0 0 100%;width:100%;min-width:0;display:flex;align-items:center;gap:8px;max-width:520px;margin:0 auto 6px;padding:6px 6px 6px 12px;border-radius:14px;background:color-mix(in srgb,var(--pri) 16%,var(--surface));border:1px solid color-mix(in srgb,var(--pri) 45%,transparent)}
+.tmr .tmain{flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:none;border:0;padding:4px 0;font-weight:700;color:var(--ink);cursor:pointer;text-align:left}
+.tmr .tmain b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tmr>.btn{flex:none}
+.tmr .tdot{width:10px;height:10px;border-radius:50%;background:#e2412f;flex:none;animation:tblink 1.6s ease-in-out infinite}
+.tmr #tmr-t{font-variant-numeric:tabular-nums;color:var(--pri);margin-left:auto;padding-right:4px}
+@keyframes tblink{50%{opacity:.25}}
+@media (prefers-reduced-motion: reduce){.tmr .tdot{animation:none}}
+body.tmr-on{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+.qchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.qchip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13.5px;font-weight:600;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qchip:active,.qchip.on{background:var(--pri-soft);border-color:var(--pri)}
+.qlbl{display:block;font-size:12px;color:var(--muted);margin-top:8px}
 button.linkbtn{background:none;border:0;padding:4px 2px;color:var(--brand,#0f4c5c);text-decoration:underline;font-size:inherit;cursor:pointer}
 </style><title>STWG Verwaltung</title>
 <meta name="theme-color" content="#0f4c5c">
@@ -426,7 +441,7 @@ details.ivs{border:1px solid var(--line);border-radius:12px;padding:8px 12px}det
 'use strict';
 
 /* Versionsnummer: bei jedem Hochladen um 1 erhöhen, dann siehst du unten in der App, ob das Update angekommen ist. */
-var APPV='50';
+var APPV='51';
 
 /* ---------- Hilfsfunktionen ---------- */
 var $ = function(s, r){ return (r||document).querySelector(s); };
@@ -1055,7 +1070,7 @@ function render(){
 function navHTML(){
   var late=dueItems().filter(function(x){ return x.n<0; }).length;
   var items=[['today','Heute',ICON.today],['units','Liegenschaften',ICON.unit],['cal','Kalender',ICON.appointment],['search','Suche',ICON.search]];
-  return '<div class="in">'+items.map(function(it){
+  return tmrBar()+'<div class="in">'+items.map(function(it){
     return '<button class="nb" data-act="nav" data-k="'+it[0]+'"'+(S.nav===it[0]?' aria-current="page"':'')+'>'+svg(it[2],22)+'<span>'+it[1]+'</span>'+(it[0]==='today'&&late?'<em aria-label="'+late+' überfällig">'+late+'</em>':'')+'</button>';
   }).join('')+'</div>';
 }
@@ -2018,7 +2033,7 @@ function unitKpi(u,all){
 function unitView(u){
   var all=S.entries.filter(function(e){ return e.unit===u.id; });
   var h='<div class="crumb"><button class="btn small ghost" data-act="back">‹ Liegenschaften</button></div>'+
-    '<div class="uhero" style="--uc:'+unitColor(u)+'"><header class="top"><div class="uh2">'+crest(u,46)+'<div><h1>'+esc(u.name)+'</h1>'+(u.addr?'<p class="sub">'+esc(u.addr)+'</p>':'')+'</div></div><div class="actions"><button class="btn" data-act="edit-unit">Bearbeiten</button>'+(mapImgId()?'<button class="btn" data-act="map-place-from" data-id="'+esc(u.id)+'">Auf Karte setzen</button>':'')+'<button class="btn primary" data-act="quick">+ Erfassen</button></div></header>'+unitKpi(u,all)+'</div>'+modeNote();
+    '<div class="uhero" style="--uc:'+unitColor(u)+'"><header class="top"><div class="uh2">'+crest(u,46)+'<div><h1>'+esc(u.name)+'</h1>'+(u.addr?'<p class="sub">'+esc(u.addr)+'</p>':'')+'</div></div><div class="actions"><button class="btn" data-act="edit-unit">Bearbeiten</button>'+(mapImgId()?'<button class="btn" data-act="map-place-from" data-id="'+esc(u.id)+'">Auf Karte setzen</button>':'')+'<button class="btn primary" data-act="quick">+ Erfassen</button>'+(function(){ var t=tmrGet(); return t&&t.unit===u.id?'<button class="btn" data-act="tmr-stop">Einsatz stoppen</button>':(t?'':'<button class="btn" data-act="tmr-start" data-id="'+esc(u.id)+'">▶ Einsatz starten</button>'); })()+'</div></header>'+unitKpi(u,all)+'</div>'+modeNote();
   var bits=[]; if(u.houses&&u.houses.length) bits.push(u.houses.map(function(x){ return x.name; }).join(', ')); if(u.count) bits.push(u.count+' Wohnungen'); if(u.contact) bits.push(u.contact);
   if(bits.length||u.notes) h+='<div class="info">'+(bits.length?'<div class="meta">'+bits.map(function(b){ return '<span>'+esc(b)+'</span>'; }).join('')+'</div>':'')+(u.notes?'<div class="nt">'+esc(u.notes)+'</div>':'')+'</div>';
   var sos=all.filter(function(e){ return e.kind==='contact' && (e.cat==='Notfall'||e.phone2) && (e.phone2||e.phone); });
@@ -2351,6 +2366,41 @@ function openUnitForm(u){
     delLabel:'STWG samt Einträgen löschen'});
 }
 var TODAY_KINDS={appointment:1,damage:1,log:1,meter:1,expense:1};
+/* ---------- Einsatz-Uhr: Start bei Ankunft, Stopp erstellt den Rapport mit der Dauer ---------- */
+var TMRK='stwg-timer';
+function tmrGet(){ try{ var t=JSON.parse(localStorage.getItem(TMRK)||'null'); return t&&t.start&&t.unit?t:null; }catch(e){ return null; } }
+function tmrSet(t){ try{ if(t) localStorage.setItem(TMRK,JSON.stringify(t)); else localStorage.removeItem(TMRK); }catch(e){} }
+function tmrDur(ms){ var m=Math.max(0,Math.floor(ms/60000)); return Math.floor(m/60)+':'+z2(m%60); }
+function tmrBar(){
+  var t=tmrGet(); document.body.classList.toggle('tmr-on',!!t); if(!t) return '';
+  var u=unitById(t.unit);
+  return '<div class="tmr" role="status"><button class="tmain" data-act="open-unit" data-id="'+esc(t.unit)+'"><span class="tdot"></span><b>Einsatz '+esc(u?u.name:'')+'</b><span id="tmr-t">'+tmrDur(Date.now()-t.start)+'</span></button><button class="btn small primary" data-act="tmr-stop">Stopp</button><button class="btn small ghost" data-act="tmr-x" aria-label="Einsatz verwerfen">✕</button></div>';
+}
+function tmrStart(uid){
+  var t=tmrGet();
+  if(t){ var u0=unitById(t.unit); toast('Es läuft schon ein Einsatz'+(u0?' bei '+u0.name:'')+'. Zuerst stoppen.'); return; }
+  tmrSet({unit:uid,start:Date.now(),house:(S.unitId===uid&&S.house)||''}); render();
+  toast('Einsatz läuft. Beim Gehen auf «Stopp» tippen.');
+}
+function tmrStop(){
+  var t=tmrGet(); if(!t) return;
+  if(!unitById(t.unit)){ tmrSet(null); render(); return; }
+  var ms=Date.now()-t.start, h=Math.max(0.25,Math.round(ms/900000)/4), a=new Date(t.start), b=new Date();
+  var von=z2(a.getHours())+':'+z2(a.getMinutes()), bis=z2(b.getHours())+':'+z2(b.getMinutes());
+  openEntryForm(null,'log',{unit:t.unit,vals:{date:ymd(a),hours:h,house:t.house||'',notes:'Einsatz '+von+'–'+bis+' Uhr ('+tmrDur(ms)+' Std.)'},after:function(){ tmrSet(null); render(); }});
+}
+setInterval(function(){ var el=document.getElementById('tmr-t'), t=tmrGet(); if(el&&t) el.textContent=tmrDur(Date.now()-t.start); },15000);
+/* Schnellwahl im Formular: häufige Tätigkeiten dieser Liegenschaft und typische Stunden */
+function quickChips(kk,uid,isNew){
+  var t=$('#f_title'), h=$('#f_hours');
+  if(isNew && kk==='log' && t && uid){
+    var cnt={}, last={}, since=ymd(new Date(Date.now()-400*864e5));
+    S.entries.forEach(function(x){ if(x.kind==='log'&&x.unit===uid&&x.title&&String(x.date||'')>=since){ var k=String(x.title).trim(); cnt[k]=(cnt[k]||0)+1; if(!last[k]||String(x.date)>String(last[k].date)) last[k]=x; } });
+    var top=Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a] || (String(last[b].date)>String(last[a].date)?1:-1); }).slice(0,6);
+    if(top.length) t.closest('.fld').insertAdjacentHTML('beforeend','<span class="qlbl">Häufig hier</span><div class="qchips">'+top.map(function(k){ return '<button type="button" class="qchip" data-act="qt" data-id="'+esc(k)+'" data-h="'+esc(last[k].hours||'')+'" data-ho="'+esc(last[k].house||'')+'">'+esc(k)+'</button>'; }).join('')+'</div>');
+  }
+  if(h) h.closest('.fld').insertAdjacentHTML('beforeend','<div class="qchips">'+[0.25,0.5,1,1.5,2,3,4].map(function(n){ return '<button type="button" class="qchip'+(Number(h.value)===n?' on':'')+'" data-act="qh" data-id="'+n+'">'+hrs(n)+'</button>'; }).join('')+'</div>');
+}
 function openEntryForm(e,kind,opts){
   opts=opts||{};
   var kk=kind||e.kind, K=KINDS[kk], def={}, fields;
@@ -2361,6 +2411,7 @@ function openEntryForm(e,kind,opts){
   fields = kindFields(kk, needSel ? '' : unitId);
   fields.forEach(function(f){ if(f.t==='select'){ var o0=f.o[0]; def[f.k]=Array.isArray(o0)?o0[0]:o0; } });
   if(!e && S.house && S.nav==='units' && unitId===S.unitId && fields.some(function(f){ return f.k==='house'; })) def.house=S.house;
+  if(opts.vals) Object.assign(def,opts.vals);
   if(needSel){ fields=[{k:'unitSel',l:'STWG',t:'select',o:S.units.map(function(u){ return [u.id,u.name]; }),full:1}].concat(fields); def.unitSel=S.units[0].id; }
   var un=unitById(unitId);
   openForm({title:(e?K.one+' bearbeiten':'Neu: '+K.one), sub:(un&&S.units.length>1?un.name:''), kind:kk, fields:fields, values:e?e:def, photos:e?(e.photos||[]):[], extraHTML:((e&&(kk==='damage'||kk==='key'))?'<div style="margin:10px 0"><button class="btn" data-act="pdf-entry" data-id="'+esc(e.id)+'">'+(kk==='key'?'Schlüssel-Quittung als PDF':'Schadenmeldung als PDF')+'</button><p class="hint">Es wird der zuletzt gespeicherte Stand verwendet.</p></div>':'')+((e&&((kk==='appointment'&&e.date)||(kk==='asset'&&e.next)||(kk==='contract'&&e.end)))?'<div style="margin:10px 0"><button class="btn" data-act="ics-entry" data-id="'+esc(e.id)+'">'+(kk==='appointment'?'In Kalender eintragen (Erinnerung 1 Tag vorher)':kk==='asset'?'Wartung in Kalender eintragen':'Kündigungstermin in Kalender eintragen')+'</button><p class="hint">Es wird der zuletzt gespeicherte Stand eingetragen. Nach einer Änderung nochmals eintragen, das ersetzt den alten Eintrag.</p></div>':''),
@@ -2370,12 +2421,14 @@ function openEntryForm(e,kind,opts){
       var body=Object.assign({},e||{},v,{unit:uid,kind:kk,photos:photos,created:e&&e.created||Date.now(),updated:Date.now()}); delete body.id;
       if(kk==='asset' && !body.next && body.last && STEP[body.interval]) body.next=stepDate(body.last,body.interval);
       await saveDoc('entries',id,body);
+      if(opts.after) opts.after();
     },
     onDelete:e?async function(){
       (e.photos||[]).forEach(function(p){ dropPhoto(p.o); if(p.e) dropPhoto(p.e); });
       await delDoc('entries',e.id);
     }:null,
     delLabel:'Eintrag löschen'});
+  quickChips(kk,unitId,!e);
 }
 
 /* ---------- Quittung lesen (Texterkennung auf dem Gerät, Tesseract) ---------- */
@@ -2755,6 +2808,11 @@ document.addEventListener('click',function(ev){
   else if(a==='done-open') doneSheet();
   else if(a==='pdf-entry'){ var pe=entryById(id); if(pe) printHtml(pe.kind==='key'?keyPdf(pe):damagePdf(pe)); }
   else if(a==='load-example') loadExample().catch(function(){ toast('Beispiel konnte nicht geladen werden.'); });
+  else if(a==='tmr-start') tmrStart(id);
+  else if(a==='tmr-stop') tmrStop();
+  else if(a==='tmr-x'){ var tx=tmrGet(); if(tx&&window.confirm('Laufenden Einsatz verwerfen? Es wird kein Rapport erstellt.')){ tmrSet(null); render(); toast('Einsatz verworfen.'); } }
+  else if(a==='qt'){ var ft=$('#f_title'), fh=$('#f_hours'), fho=$('#f_house'); if(ft) ft.value=id; if(fh&&!fh.value&&el.getAttribute('data-h')) fh.value=el.getAttribute('data-h'); if(fho&&!fho.value&&el.getAttribute('data-ho')) fho.value=el.getAttribute('data-ho'); el.parentNode.querySelectorAll('.qchip').forEach(function(c){ c.classList.toggle('on',c===el); }); }
+  else if(a==='qh'){ var fh2=$('#f_hours'); if(fh2){ fh2.value=id; el.parentNode.querySelectorAll('.qchip').forEach(function(c){ c.classList.toggle('on',c===el); }); } }
   else if(a==='open-unit'){ S.nav='units'; S.unitId=id; S.sec=null; S.house=''; S.showDone=false; render(); window.scrollTo(0,0); }
   else if(a==='back'){ S.unitId=null; S.sec=null; render(); window.scrollTo(0,0); }
   else if(a==='open-sec'){ S.sec=k; S.showDone=false; render(); window.scrollTo(0,0); if(k==='invoice') bxSync(true); }
