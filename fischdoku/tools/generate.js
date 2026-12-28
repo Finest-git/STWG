@@ -1,4 +1,5 @@
-/* Erzeugt www/levels.js: 100 eindeutige, ohne Raten lösbare Rätsel. Aufruf: node tools/generate.js */
+/* Erzeugt www/levels.js: 100 eindeutige, ohne Raten lösbare Rätsel. Aufruf: node tools/generate.js
+   Nur neu mischen: node tools/generate.js --mix */
 const fs = require('fs'), path = require('path'), L = require('../www/logic.js');
 let seed = 20261228;
 const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -39,8 +40,10 @@ function make(n) {
 }
 // Grösse, Anzahl Level, Auswahlpool, kleinste erlaubte Gebietsgrösse
 const PLAN = [[5, 6, 60, 1], [6, 14, 160, 1], [7, 20, 260, 2], [8, 25, 300, 2], [9, 20, 240, 2], [10, 15, 200, 2]];
-const levels = [], seen = new Set();
-for (const [n, count, pool, min] of PLAN) {
+let levels = [];
+const seen = new Set();
+if (process.argv.includes('--mix')) levels = require('../www/levels.js').map(l => ({ ...l, cost: L.solve(l.n, l.reg).cost }));
+else for (const [n, count, pool, min] of PLAN) {
   const list = [];
   while (list.length < pool) {
     const p = make(n);
@@ -56,7 +59,30 @@ for (const [n, count, pool, min] of PLAN) {
   for (let i = 0; i < count; i++) levels.push(list[Math.round(i / (count - 1) * (pool - 1) * 0.92)]);
   console.log(n, 'fertig', levels.slice(-count).map(l => l.cost).join(' '));
 }
+
+/* Mischen: Grösse und Schwierigkeit wechseln von Level zu Level, nur der Einstieg ist sanft. */
+function mix(all) {
+  const rest = shuffle(all.map(l => ({ ...l, d: L.difficulty(l.cost) })).sort((a, b) => a.reg.join() < b.reg.join() ? -1 : 1)), out = [];
+  const take = l => out.push(rest.splice(rest.indexOf(l), 1)[0]);
+  for (const n of [5, 6, 7]) take(rest.filter(l => l.n === n).sort((a, b) => a.cost - b.cost)[0]);
+  while (rest.length) {
+    const p = out[out.length - 1], cap = 8 + out.length * 4;
+    let c = rest.filter(l => l.n !== p.n && l.d !== p.d && l.cost <= cap);
+    if (!c.length) c = rest.filter(l => l.n !== p.n && l.cost <= Math.max(cap, 20));
+    if (!c.length) return null;
+    // häufige Stufen zuerst abbauen, damit der Wechsel bis zum Schluss aufgeht
+    const left = l => rest.filter(x => x.d === l.d).length + rest.filter(x => x.n === l.n).length;
+    c = shuffle(c).slice(0, 4).sort((a, b) => left(b) - left(a));
+    take(c[0]);
+  }
+  return out;
+}
+const same = o => o.slice(1).filter((l, i) => l.d === o[i].d).length;
+let best = null;
+for (let t = 0; t < 300; t++) { const o = mix(levels); if (o && (!best || same(o) < same(best))) best = o; }
+levels = best;
+console.log(levels.map(l => l.n + '/' + l.d).join(' '), '| gleiche Stufe hintereinander:', same(levels));
 fs.writeFileSync(path.join(__dirname, '../www/levels.js'),
-  '/* Erzeugt mit tools/generate.js. Je Level: Farbgebiet pro Feld, zeilenweise; dann Spalte des Fischs je Zeile. */\nconst LEVELS = [\n' +
-  levels.map(l => `  ['${l.reg.join('')}', '${l.sol.map(i => i % l.n).join('')}'],`).join('\n') +
-  "\n].map(([r, s]) => ({ n: s.length, reg: [...r].map(Number), sol: [...s].map((c, i) => i * s.length + +c) }));\nif (typeof module !== 'undefined') module.exports = LEVELS;\n");
+  '/* Erzeugt mit tools/generate.js. Je Level: Farbgebiet pro Feld, zeilenweise; dann Spalte der Forelle je Zeile; dann Schwierigkeit 1 bis 3. */\nconst LEVELS = [\n' +
+  levels.map(l => `  ['${l.reg.join('')}', '${l.sol.map(i => i % l.n).join('')}', ${l.d}],`).join('\n') +
+  "\n].map(([r, s, d]) => ({ n: s.length, d, reg: [...r].map(Number), sol: [...s].map((c, i) => i * s.length + +c) }));\nif (typeof module !== 'undefined') module.exports = LEVELS;\n");

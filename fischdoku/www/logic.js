@@ -4,9 +4,9 @@
   const COLORS = [
     { nom: 'rote', dat: 'roten' }, { nom: 'blaue', dat: 'blauen' },
     { nom: 'gelbe', dat: 'gelben' }, { nom: 'grüne', dat: 'grünen' },
-    { nom: 'violette', dat: 'violetten' }, { nom: 'orange', dat: 'orangen' },
-    { nom: 'türkise', dat: 'türkisen' }, { nom: 'rosa', dat: 'rosa' },
-    { nom: 'braune', dat: 'braunen' }, { nom: 'graue', dat: 'grauen' }];
+    { nom: 'cremefarbene', dat: 'cremefarbenen' }, { nom: 'orange', dat: 'orangen' },
+    { nom: 'hellblaue', dat: 'hellblauen' }, { nom: 'violette', dat: 'violetten' },
+    { nom: 'braune', dat: 'braunen' }, { nom: 'rosa', dat: 'rosa' }];
   const ROW = 0, COL = 1, REG = 2;
 
   const unitOf = (n, reg, i, kind) => kind === ROW ? Math.floor(i / n) : kind === COL ? i % n : reg[i];
@@ -50,7 +50,7 @@
     if (all.some(x => !x.cells.length)) return { type: 'dead' };
     for (const x of all) if (x.cells.length === 1)
       return { type: 'place', cells: x.cells, focus: x.cells, unit: [x.k, x.u], cost: 1,
-        why: `${cap(dat(x.k, x.u))} ist nur noch ein Feld frei. Dort muss der Fisch hin.` };
+        why: `${cap(dat(x.k, x.u))} ist nur noch ein Feld frei. Dort schwimmt die Forelle.` };
 
     const pairs = [[REG, ROW], [REG, COL], [ROW, REG], [COL, REG]];
     const confined = size => {
@@ -115,28 +115,23 @@
     return out;
   }
 
-  /* Tipp: alle Denkschritte bis zum nächsten Fisch. marks: 0 leer, 1 Blase, 2 Fisch. */
+  /* Tipp: genau eine Forelle, und zwar die logisch nächste. marks: 0 leer, 1 Köder, 2 Forelle. */
   function hint(n, reg, sol, marks) {
-    const wrong = sol.filter(i => marks[i] === 1);
-    if (wrong.length) return [{ type: 'fix', cells: wrong, focus: [], why: wrong.length > 1
-      ? 'Auf diesen Feldern liegt eine Blase, obwohl dort ein Fisch hingehört. Ich nehme die Blasen weg.'
-      : 'Auf diesem Feld liegt eine Blase, obwohl dort ein Fisch hingehört. Ich nehme sie weg.' }];
+    const wrong = sol.find(i => marks[i] === 1);
+    if (wrong !== undefined) return { cell: wrong, why: 'Hier liegt ein Köder, aber genau hier schwimmt eine Forelle.' };
     const fish = sol.filter(i => marks[i] === 2), cand = marks.map(m => m === 0);
     fish.forEach(f => peers(n, reg, f).forEach(i => { cand[i] = false; }));
-    const steps = [];
-    while (fish.length < n) {
-      let s = nextStep(n, reg, cand, fish);
-      if (!s || s.type === 'dead') {
-        const f = sol.find(i => !fish.includes(i));
-        s = { type: 'place', cells: [f], focus: [f], why: 'Hier gehört ein Fisch hin.' };
-      }
-      steps.push(s);
-      if (s.type === 'place') break;
+    for (let first = true; ; first = false) {
+      const s = nextStep(n, reg, cand, fish);
+      if (!s || s.type === 'dead') return { cell: sol.find(i => marks[i] !== 2), why: 'Auf dem hellen Feld schwimmt eine Forelle.' };
+      if (s.type === 'place') return { cell: s.cells[0], why: first ? s.why : 'Auf dem hellen Feld schwimmt eine Forelle.' };
       apply(n, reg, cand, fish, s);
     }
-    return steps;
   }
 
-  const api = { COLORS, conflicts, peers, nextStep, solve, solutions, hint };
+  /* Schwierigkeit in Angelhaken: 1 leicht, 2 mittel, 3 schwer */
+  const difficulty = cost => cost <= 18 ? 1 : cost <= 34 ? 2 : 3;
+
+  const api = { COLORS, conflicts, peers, nextStep, solve, solutions, hint, difficulty };
   if (typeof module !== 'undefined') module.exports = api; else root.Logic = api;
 })(this);
