@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Fischdoku</title>
+<link rel="stylesheet" href="style.css"></head><body>
+<div id="sea" aria-hidden="true"></div>
+
+<main id="home" class="screen">
+  <h1>Fischdoku</h1>
+  <p id="homeInfo"></p>
+  <div id="tank" aria-hidden="true"></div>
+  <nav>
+    <button class="big" id="play"></button>
+    <button class="plain" id="toLevels">Alle Level</button>
+    <button class="plain" id="toRules">So geht’s</button>
+    <button class="plain" id="toOpts">Einstellungen</button>
+  </nav>
+</main>
+
+<main id="levels" class="screen" hidden>
+  <header><button class="ico" data-home aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Level</h2><span class="pill" id="starSum"></span></header>
+  <div id="list"></div>
+</main>
+
+<main id="game" class="screen" hidden>
+  <header><button class="ico" id="back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="lvl"></h2><span id="hearts" role="img"></span></header>
+  <p id="count"></p>
+  <div id="board" role="grid" aria-label="Spielfeld"></div>
+  <div id="tipBox" hidden><p id="tipText" aria-live="polite"></p><button class="big" id="tipNext"></button></div>
+  <div id="tools">
+    <div class="seg" role="group" aria-label="Werkzeug"><button id="mBubble"><i class="bub"></i>Blase</button><button id="mFish"><span id="mFishIco"></span>Fisch</button></div>
+    <div class="row"><button class="plain" id="undo">Zurücknehmen</button><button class="plain" id="reset">Neu starten</button><button class="tip" id="tip"></button></div>
+  </div>
+</main>
+
+<div id="veil" hidden><section id="dialog" role="dialog" aria-modal="true"></section></div>
+<script src="logic.js"></script><script src="levels.js"></script><script src="fish.js"></script><script src="game.js"></script>
+</body></html>
