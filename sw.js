@@ -3,7 +3,7 @@
      Kommt in dieser Zeit nichts (Keller, Tiefgarage, schlechter Empfang), startet die gespeicherte Version.
    - Bilder und übrige Dateien kommen sofort aus dem Speicher und werden im Hintergrund aktualisiert.
    Dadurch muss CACHE nicht mehr bei jedem Update geändert werden. */
-const CACHE='stwg-v43';
+const CACHE='stwg-v44';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./karte.webp','./kopf.webp','./logo.png'];
 const TIMEOUT=3000;
 
@@ -14,7 +14,7 @@ self.addEventListener('install',e=>{
 });
 self.addEventListener('activate',e=>{
   e.waitUntil(caches.keys()
-    .then(k=>Promise.all(k.filter(x=>x!==CACHE).map(x=>caches.delete(x))))
+    .then(k=>Promise.all(k.filter(x=>x.indexOf('stwg-')===0&&x!==CACHE).map(x=>caches.delete(x))))
     .then(()=>self.clients.claim()));
 });
 
@@ -50,6 +50,7 @@ function asset(e){
 self.addEventListener('fetch',e=>{
   const req=e.request;
   if(req.method!=='GET'||new URL(req.url).origin!==location.origin) return;
+  if(/\/neu\//.test(new URL(req.url).pathname)) return; /* gehört der neuen App */
   const isPage=req.mode==='navigate'||/\/(index\.html)?$/.test(new URL(req.url).pathname);
   e.respondWith(isPage?page(e):asset(e));
 });

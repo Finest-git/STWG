@@ -1,0 +1,106 @@
+
+/* ===== flims finest Hauswart: Design «Alpin, ruhig, klar» ===== */
+@font-face{font-family:'Inter';src:url(fonts/inter.woff2) format('woff2');font-weight:400 800;font-display:swap}
+@font-face{font-family:'Fraunces';src:url(fonts/fraunces-700.woff2) format('woff2');font-weight:700;font-display:swap}
+html.alp{
+  --bg:#F5F2EC; --surface:#FFFFFF; --surface2:#FAF8F4; --ink:#17201D; --muted:#5E6863; --line:#E4DFD6; --line2:#D3CCC0;
+  --pri:#0F5E57; --pri-ink:#FFFFFF; --pri-soft:#E3EFEC; --acc:#0F5E57;
+  --good:#1E6B45; --good-bg:#E1F0E7; --warn:#8A5D0B; --warn-bg:#FBF0D9; --bad:#B8382A; --bad-bg:#FBE7E3; --neutral-bg:#EFEBE3;
+  --shadow:0 1px 2px rgba(60,45,20,.05),0 2px 8px rgba(60,45,20,.05); --shadow-l:0 16px 36px rgba(60,45,20,.16);
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; --serif:'Fraunces',Georgia,serif;
+}
+@media (prefers-color-scheme: dark){ html.alp.nd:not([data-theme="light"]){
+  --bg:#0E1714; --surface:#17221E; --surface2:#1C2925; --ink:#EAF1EE; --muted:#93A69F; --line:#24342F; --line2:#33463F;
+  --pri:#5FC4B2; --pri-ink:#062520; --pri-soft:#173A33; --acc:#5FC4B2;
+  --good:#7BD6A4; --good-bg:#153024; --warn:#E9BD62; --warn-bg:#33280F; --bad:#FF8E7A; --bad-bg:#3A1B16; --neutral-bg:#1F2C28;
+  --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 2px 10px rgba(0,0,0,.4); color-scheme:dark }}
+html.alp.nd[data-theme="dark"]{
+  --bg:#0E1714; --surface:#17221E; --surface2:#1C2925; --ink:#EAF1EE; --muted:#93A69F; --line:#24342F; --line2:#33463F;
+  --pri:#5FC4B2; --pri-ink:#062520; --pri-soft:#173A33; --acc:#5FC4B2;
+  --good:#7BD6A4; --good-bg:#153024; --warn:#E9BD62; --warn-bg:#33280F; --bad:#FF8E7A; --bad-bg:#3A1B16; --neutral-bg:#1F2C28;
+  --shadow:0 1px 0 rgba(255,255,255,.03) inset,0 2px 10px rgba(0,0,0,.4); color-scheme:dark }
+html.alp body{font-family:var(--font);background:var(--bg)}
+html.alp :is(.panel,.stat,.sec,.info,.sheet){background-image:none!important}
+html.alp :is(h1,.ph2,.sheet h2,.welcome>h2,.uh2 h1){font-family:var(--serif);font-weight:700;letter-spacing:-.01em}
+html.alp .panel,html.alp .sec,html.alp .stat,html.alp .card{border-radius:18px}
+html.alp .btn{border-radius:14px;min-height:46px}
+html.alp .btn.primary{background:var(--pri);border-color:var(--pri);color:var(--pri-ink)}
+
+/* Kopf der Startseite: kompakt statt grosses Bild */
+html.alp .hero{min-height:0;background:none!important;color:var(--ink);box-shadow:none;padding:8px 2px 0;border-radius:0}
+html.alp .hero::before,html.alp .hero::after{display:none!important}
+html.alp .hero .brand{color:var(--ink);text-shadow:none;font-family:var(--serif);font-size:17px}
+html.alp .hero .brand img{width:34px;height:34px}
+html.alp .hero h1{font-size:30px;color:var(--ink);text-shadow:none}
+html.alp .hero .sub{color:var(--muted);text-shadow:none;font-weight:600}
+html.alp .hero .btn.primary{background:var(--surface);color:var(--pri);border-color:var(--line)}
+html.alp .qrow .qr:first-child{display:none}
+html.alp .qrow{grid-template-columns:repeat(3,1fr)}
+
+/* Karte «Als Nächstes» */
+.nxcard{position:relative;overflow:hidden;margin:4px 0 14px;padding:16px;border-radius:22px;color:#fff;background:linear-gradient(135deg,#0F5E57,#16786E);box-shadow:0 14px 30px -14px rgba(15,94,87,.7)}
+.nxcard::after{content:'';position:absolute;right:-26px;bottom:-34px;width:170px;height:120px;background:rgba(255,255,255,.1);clip-path:polygon(0 100%,38% 30%,58% 62%,74% 40%,100% 100%)}
+.nxcard.late{background:linear-gradient(135deg,#8E2B20,#B8432F)}
+.nxcard small{font-size:12px;font-weight:700;letter-spacing:.05em;opacity:.85}
+.nxcard .nxt{display:block;text-align:left;background:none;border:0;color:#fff;font:inherit;font-size:21px;font-weight:800;line-height:1.2;margin:4px 0 2px;padding:0;cursor:pointer}
+.nxcard p{margin:0;opacity:.92;font-size:14px;display:flex;align-items:center;gap:6px}
+.nxcard p .ud{box-shadow:0 0 0 2px rgba(255,255,255,.6)}
+.nxa{display:flex;gap:8px;margin-top:14px;position:relative;z-index:1}
+.nxa .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;font-size:15.5px;border:0}
+.nxgo{flex:1.5;background:#fff!important;color:#0F5E57!important}
+.nxcard.late .nxgo{color:#8E2B20!important}
+.nxok{flex:1;background:rgba(255,255,255,.16)!important;color:#fff!important}
+
+/* Untere Leiste mit Kamera in der Mitte */
+html.alp #nav{background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+html.alp #nav .in{align-items:flex-end}
+html.alp .nb[aria-current=page]{color:var(--pri);background:none}
+.nfab{flex:none;width:60px;height:60px;margin:-24px 4px 4px;border-radius:20px;border:0;background:var(--pri);color:var(--pri-ink);display:grid;place-items:center;cursor:pointer;box-shadow:0 10px 22px -8px color-mix(in srgb,var(--pri) 80%,transparent)}
+.nfab:active{transform:scale(.95)}
+
+/* Liegenschaft: Titelbild */
+html.alp .uhero{background:linear-gradient(180deg,rgba(0,0,0,.15),rgba(0,0,0,0) 35%,rgba(8,18,14,.78)),url(../kopf.webp) center 40%/cover!important;color:#fff;border:0;min-height:230px;justify-content:flex-end}
+html.alp .uhero :is(h1,.sub,p,small){color:#fff!important;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+html.alp .uhero .ibtn{background:rgba(0,0,0,.3);border-color:rgba(255,255,255,.25);color:#fff}
+html.alp .uhero .btn:not(.primary){background:rgba(255,255,255,.92);color:#17201D;border-color:transparent}
+html.alp .uhero .btn.primary{background:#0F5E57;border-color:#0F5E57;color:#fff}
+html.alp .uhero .ukpi span{background:rgba(0,0,0,.35);border-color:rgba(255,255,255,.2);color:#fff}
+
+/* Vor-Ort-Modus */
+html.vorort,html.vorort body,body.vorort{background:#0E1714!important}
+body.vorort #app{padding-bottom:20px}
+.vo{color:#EAF1EE;min-height:calc(100vh - 40px);display:flex;flex-direction:column;padding-top:6px}
+.vohd{display:flex;align-items:center;gap:12px}
+.vot1{flex:1;min-width:0}.vot1 small{display:block;color:#8FA69E;font-weight:700;font-size:12px;letter-spacing:.06em}.vot1 b{font-size:19px;font-weight:800;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vorun{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;background:#1B2925;color:#9FC9BE;font-weight:700;font-size:13px}
+.vorun i{width:8px;height:8px;border-radius:50%;background:#4ADE9B;box-shadow:0 0 0 4px rgba(74,222,155,.18);animation:vop 1.6s infinite}
+@keyframes vop{50%{box-shadow:0 0 0 7px rgba(74,222,155,.05)}}
+.voclock{text-align:center;margin:26px 0 8px}
+.voclock div{font-size:80px;font-weight:800;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.voclock p{margin:8px 0 0;color:#8FA69E;font-weight:600}
+.vogrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+.vot{min-height:106px;border:0;border-radius:20px;background:#1A2622;color:#EAF1EE;padding:16px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;font:inherit;cursor:pointer}
+.vot b{font-size:16px}.vot:active{background:#22322D}
+.vot.c1 svg{color:#FF8A73}.vot.c2 svg{color:#E7B85A}.vot.c3 svg{color:#7FB2F0}.vot.c4 svg{color:#9FC9BE}
+.vosec{color:#8FA69E;font-weight:700;font-size:12px;letter-spacing:.08em;margin:22px 2px 8px}
+.volist{background:#1A2622;border-radius:18px;overflow:hidden}
+.vorow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid #24342F;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;color:#EAF1EE;font:inherit;text-align:left}
+.vorow:first-child{border-top:0}
+.vorow>span,.vomain{flex:1;min-width:0;font-weight:700;display:flex;flex-direction:column}
+.vomain{background:none;border:0;color:inherit;font:inherit;font-weight:700;text-align:left;padding:0;cursor:pointer}
+.vorow small{color:#8FA69E;font-weight:600;font-size:12.5px}
+.vorow>svg{color:#FF8A73;flex:none}
+.vorow.done span{text-decoration:line-through;color:#8FA69E}
+.vorow .check{border-color:#3A4E48}
+.voempty{margin:0;padding:14px;color:#8FA69E}
+.vofoot{margin-top:auto;padding-top:22px}
+.vostop{width:100%;min-height:62px;border:0;border-radius:18px;background:#E2412F;color:#fff;font:inherit;font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;box-shadow:0 12px 24px -10px rgba(226,65,47,.7)}
+.vostop i{width:14px;height:14px;border-radius:3px;background:#fff}
+.vosub{display:flex;justify-content:space-between;margin-top:10px}
+.vosub button{background:none;border:0;color:#8FA69E;font:inherit;font-weight:700;padding:10px 6px;cursor:pointer}
+
+html.alp .uhero .uh2 h1{font-size:26px;line-height:1.1}
+html.alp .uhero{min-height:250px}
+html.alp .ph2 i,html.alp h2 i{font-family:var(--font)}
+.vorow .check{background:transparent}
+html.alp .tmr{background:color-mix(in srgb,var(--pri) 14%,var(--surface))}
