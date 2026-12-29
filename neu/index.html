@@ -315,6 +315,48 @@ html.alp .tmr{background:color-mix(in srgb,var(--pri) 14%,var(--surface))}
 .sendt .sw::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
 .sendt input:checked~.sw{background:var(--pri)}.sendt input:checked~.sw::after{left:21px}
 .sendt input:focus-visible~.sw{outline:2px solid var(--pri);outline-offset:2px}
+
+/* Startseite «Heute» */
+.thead{padding:6px 2px 2px}
+.tdate{font-size:13.5px;font-weight:650;color:var(--muted);margin-left:46px}
+.tgreet{display:flex;align-items:center;gap:10px}
+.tgreet img{width:36px;height:36px;flex:none}
+.tgreet h1{flex:1;margin:0;font-size:30px;line-height:1.1}
+.wxchip{display:inline-flex;align-items:center;gap:7px;margin:10px 0 2px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.wxchip svg{color:var(--pri)}
+html.alp .nxcard{margin:14px 0 12px}
+.tstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}
+.tst{display:flex;flex-direction:column;align-items:flex-start;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.tst b{font-size:26px;font-weight:800;line-height:1.05}
+.tst span{font-size:13px;color:var(--muted);font-weight:600}
+.tst.bad b{color:var(--bad)}.tst.warn b{color:var(--warn)}
+.tquick{display:flex;gap:8px;margin:0 0 14px}
+.tquick button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.tquick svg{color:var(--pri)}
+.tgrp{padding-bottom:4px}
+.tgh{margin:0;padding:14px 16px 6px;font-family:inherit!important;font-size:12.5px!important;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tuh{display:flex;align-items:center;gap:10px;width:100%;padding:10px 16px;border:0;border-top:1px solid var(--line);background:var(--surface2);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.tuh .crest{width:18px;height:22px;flex:none}
+.tuh b{flex:1;font-size:14.5px;font-weight:750}
+.tuh i{font-style:normal;color:var(--muted);font-weight:700;font-size:13px}
+.trow{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid var(--line)}
+.trow .check{order:-1;flex:none}
+.trow .tico{flex:none;width:30px;height:30px;display:grid;place-items:center;color:var(--muted)}
+.trow .dmain{flex:1;min-width:0}
+.trow .dmain b{font-size:15.5px}
+.trow .dmain small{color:var(--muted)}
+.trow.late .dmain small{color:var(--bad);font-weight:650}
+.trow.late .check{border-color:var(--bad)}
+html.alp .spruch{opacity:.75}
+
+/* Liegenschaft: ruhiger Kopf */
+html.alp .uhero .ukpi{display:none}
+.tgreet h1{font-size:28px;white-space:nowrap}
+.wxchip{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wxchip svg{flex:none}
+.trow.dmg .tico{color:var(--warn)}
+.trow.dmg.hi .tico,.trow.dmg.hi .dmain small{color:var(--bad)}
+.trow.dmg .check{order:2}
 </style><title>flims finest Hauswart</title>
 <meta name="theme-color" content="#0f5e57">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2211,6 +2253,7 @@ function byUnit(items,getU){
 }
 function lastFri16(){ var d=new Date(); d.setHours(16,0,0,0); while(d.getDay()!==5||d>new Date()) d.setDate(d.getDate()-1); if(d.getDay()===5&&d>new Date()) d.setDate(d.getDate()-7); return d.getTime(); }
 function modeNote(){
+  if(APP_NEU && !S.homeNote) return '';
   var has=S.units.length||S.entries.length; if(!has) return '';
   var last=0; try{ last=+localStorage.getItem(LASTBK)||0; }catch(e){}
   if(last>=lastFri16()) return '';
@@ -2318,7 +2361,61 @@ var DUO={
 };
 function duo(n){ var d=DUO[n]; return '<svg viewBox="0 0 56 56" aria-hidden="true"><defs><linearGradient id="duo-'+n+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+d[0]+'"/><stop offset="1" stop-color="'+d[1]+'"/></linearGradient></defs><path d="M28 1C47 1 55 9 55 28S47 55 28 55 1 47 1 28 9 1 28 1Z" fill="url(#duo-'+n+')"/><g transform="translate(1.5,1.5) scale(.95)">'+d[2].replace(/C1/g,d[0]).replace(/C2/g,d[1])+'</g></svg>'; }
 function qr(act,k,n,label){ return '<button class="qr" data-act="'+act+'"'+(k?' data-k="'+k+'"':'')+'><i>'+duo(n)+'</i>'+label+'</button>'; }
+function wxChip(){
+  var w=S.wx; if(!w||!w.d||Date.now()-w.t>12*3600000) return '';
+  var d=w.d, c=d.current, dy=d.daily, t=[];
+  t.push(Math.round(c.temperature_2m)+'° '+(WXC[c.weather_code]||''));
+  var sn=Math.max(dy.snowfall_sum[0]||0,dy.snowfall_sum[1]||0), mn=Math.min(dy.temperature_2m_min[0],dy.temperature_2m_min[1]);
+  if(sn>=1) t.push(Math.round(sn)+' cm Schnee: räumen'); else if(mn<=0) t.push('Frost '+Math.round(mn)+'°: Glätte');
+  return '<button class="wxchip" data-act="wx-open">'+svg('<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>',15)+esc(t.join(' · '))+'</button>';
+}
+function todayNeu(){
+  var now=new Date();
+  var h='<header class="thead"><div class="tdate">'+WDL[now.getDay()]+', '+now.getDate()+'. '+MONTHS[now.getMonth()]+'</div><div class="tgreet"><img src="../logo.png" alt=""><h1>'+greet()+'</h1>'+
+    (S.units.length?'<button class="btn small" data-act="quick">+ Erfassen</button>':'')+'</div>'+wxChip()+'</header>';
+  if(S.err) h+='<div class="note">Die Daten konnten nicht gelesen werden ('+esc(S.err)+'). Bitte Seite neu laden.</div>';
+  if(!S.units.length) return h+welcomeHTML(false)+backupFooter();
+  var all=dueItems(), late=all.filter(function(x){ return x.n<0; }), tod=all.filter(function(x){ return x.n===0; }),
+      week=all.filter(function(x){ return x.n>0&&x.n<=7; }), later=all.filter(function(x){ return x.n>7; }), dm=openDamages();
+  h+=nextCard();
+  h+='<section class="tstats">'+
+    '<button class="tst'+(late.length?' bad':'')+'" data-act="stat-go" data-k="late"><b>'+late.length+'</b><span>überfällig</span></button>'+
+    '<button class="tst" data-act="stat-go" data-k="'+(late.length?'late':'week')+'"><b>'+tod.length+'</b><span>heute</span></button>'+
+    '<button class="tst'+(dm.length?' warn':'')+'" data-act="stat-go" data-k="dmg"><b>'+dm.length+'</b><span>'+(dm.length===1?'Schaden':'Schäden')+' offen</span></button></section>';
+  h+='<div class="tquick"><button data-act="quick-receipt">'+svg(IC2.receipt||ICON.expense,18)+'Quittung</button><button data-act="quick-k" data-k="invoice">'+svg(ICON.invoice,18)+'Rechnung</button><button data-act="quick-k" data-k="log">'+svg(ICON.log,18)+'Rapport</button></div>';
+  // Heute: überfällig + heute, nach Liegenschaft
+  var now2=late.concat(tod);
+  var grp=function(title,g,items){
+    if(!items.length) return '';
+    var by={}, order=[];
+    items.forEach(function(x){ if(!by[x.u.id]){ by[x.u.id]=[]; order.push(x.u); } by[x.u.id].push(x); });
+    return '<section class="panel tgrp" data-g="'+g+'"><h2 class="tgh">'+title+'</h2>'+order.map(function(u){
+      return '<button class="tuh" data-act="open-unit" data-id="'+esc(u.id)+'" style="--uc:'+unitColor(u)+'">'+crest(u,20)+'<b>'+esc(u.name)+'</b><i>'+by[u.id].length+'</i></button>'+by[u.id].map(function(x){ return tRow(x); }).join('');
+    }).join('')+'</section>';
+  };
+  if(now2.length) h+=grp('Heute',late.length?'late':'today',now2);
+  h+=grp(now2.length?'Diese Woche':'Diese Woche','week',week);
+  if(!now2.length&&!week.length) h+='<section class="panel" data-g="week"><p class="hint" style="padding:16px">'+(funOn()?esc(CALML[dayIdx()%CALML.length]):'Nichts fällig. Alles im grünen Bereich.')+'</p></section>';
+  if(dm.length) h+='<section class="panel tgrp" data-g="dmg"><h2 class="tgh">Offene Schäden</h2>'+dm.slice(0,8).map(function(e){ var u=unitById(e.unit), hn=e.house?houseOf(u,e.house):''; return '<div class="trow dmg'+(e.sev==='Hoch'?' hi':'')+'"><span class="tico">'+svg(ICON.damage,19)+'</span><button class="dmain" data-act="open-entry" data-id="'+esc(e.id)+'"><b>'+esc(e.title)+'</b><small>'+esc([e.sev==='Hoch'?'Dringend':'',S.units.length>1&&u?u.name:'',hn,e.area,e.status||'Gemeldet'].filter(Boolean).join(' · '))+'</small></button>'+checkBtn(e,false)+'</div>'; }).join('')+'</section>';
+  h+=monthCloseCard();
+  if(later.length) h+=grp('Demnächst','later',later.slice(0,S.allLater?20:4))+(later.length>4?'<div class="maphide"><button class="linkbtn" data-act="later-all">'+(S.allLater?'Weniger anzeigen':'Alle '+Math.min(later.length,20)+' anzeigen')+'</button></div>':'');
+  S.homeNote=true; var bn=modeNote(); S.homeNote=false;
+  if(bn) h+=bn;
+  h+=mapHidden()?'':mapPanel()+'<div class="maphide"><button class="linkbtn" data-act="map-toggle">Karte ausblenden</button></div>';
+  if(funOn()) h+=spruchCard();
+  h+=backupFooter();
+  if(mapHidden()) h+='<div class="maphide"><button class="linkbtn" data-act="map-toggle">Karte der Liegenschaften zeigen</button></div>';
+  return h;
+}
+function tRow(x){
+  var e=x.e, k=e.kind, hn=e.house?houseOf(x.u,e.house):'', sub=[];
+  sub.push(x.n<0?'seit '+(-x.n)+(x.n===-1?' Tag':' Tagen')+' fällig':x.n===0?'heute'+(e.time?' · '+e.time+' Uhr':''):fmtDate(x.d).slice(0,6)+' · '+relShort(x.n));
+  if(k==='contract') sub.push('Vertrag läuft ab'); else if(k==='asset') sub.push('Wartung'); else if(k==='appointment') sub.push('Termin');
+  if(hn) sub.push(hn); if(k==='task'&&STEP[e.repeat]) sub.push(e.repeat.toLowerCase());
+  return '<div class="trow'+(x.n<0?' late':'')+'">'+(k==='task'?checkBtn(e,false):'<span class="tico">'+svg(ICON[k]||ICON.task,18)+'</span>')+'<button class="dmain" data-act="open-entry" data-id="'+esc(e.id)+'"><b>'+esc(e.title)+'</b><small>'+esc(sub.join(' · '))+'</small></button></div>';
+}
 function todayView(){
+  if(APP_NEU) return todayNeu();
   var now=new Date();
   var h='<div class="hero"><div class="brand"><img src="../logo.png" alt="flims finest">flims finest</div>'+
     '<header class="top"><div><h1>'+greet()+'</h1><p class="sub">'+WDL[now.getDay()]+', '+now.getDate()+'. '+MONTHS[now.getMonth()]+' '+now.getFullYear()+'</p></div>'+
@@ -3325,6 +3422,7 @@ document.addEventListener('click',function(ev){
   else if(a==='qm'){ var mx=entryById(id); if(mx){ $('#f_title').value=mx.title||''; var fu=$('#f_unit_'), fho2=$('#f_house'); if(fu) fu.value=mx.unit_||''; if(fho2) fho2.value=mx.house||''; var ql=$('#qm-last'); if(ql) ql.textContent='Letzter Stand: '+hrs(mx.value)+(mx.unit_?' '+mx.unit_:'')+' am '+fmtDate(mx.date); var fv=$('#f_value'); if(fv) fv.focus(); } el.parentNode.querySelectorAll('.qchip').forEach(function(c){ c.classList.toggle('on',c===el); }); }
   else if(a==='qd'){ var fd=$('#f_due'); if(fd) fd.value=id; el.parentNode.querySelectorAll('.qchip').forEach(function(c){ c.classList.toggle('on',c===el); }); }
   else if(a==='qh'){ var fh2=$('#f_hours'); if(fh2){ fh2.value=id; el.parentNode.querySelectorAll('.qchip').forEach(function(c){ c.classList.toggle('on',c===el); }); } }
+  else if(a==='wx-open'){ var wc=weatherCard(); if(wc) sheet('Wetter',wc); }
   else if(a==='utab'){ S.utab=k; render(); }
   else if(a==='qa'){ var fa=$('#f_area'); if(fa) fa.value=el.getAttribute('data-v'); el.parentNode.querySelectorAll('.qchip').forEach(function(c){ c.classList.toggle('on',c===el); }); }
   else if(a==='qsev'){ var fs=$('#f_sev'); if(fs) fs.value=id; el.parentNode.querySelectorAll('button').forEach(function(c){ c.classList.toggle('on',c===el); }); }

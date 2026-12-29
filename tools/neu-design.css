@@ -159,3 +159,45 @@ html.alp .tmr{background:color-mix(in srgb,var(--pri) 14%,var(--surface))}
 .sendt .sw::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
 .sendt input:checked~.sw{background:var(--pri)}.sendt input:checked~.sw::after{left:21px}
 .sendt input:focus-visible~.sw{outline:2px solid var(--pri);outline-offset:2px}
+
+/* Startseite «Heute» */
+.thead{padding:6px 2px 2px}
+.tdate{font-size:13.5px;font-weight:650;color:var(--muted);margin-left:46px}
+.tgreet{display:flex;align-items:center;gap:10px}
+.tgreet img{width:36px;height:36px;flex:none}
+.tgreet h1{flex:1;margin:0;font-size:30px;line-height:1.1}
+.wxchip{display:inline-flex;align-items:center;gap:7px;margin:10px 0 2px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.wxchip svg{color:var(--pri)}
+html.alp .nxcard{margin:14px 0 12px}
+.tstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}
+.tst{display:flex;flex-direction:column;align-items:flex-start;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.tst b{font-size:26px;font-weight:800;line-height:1.05}
+.tst span{font-size:13px;color:var(--muted);font-weight:600}
+.tst.bad b{color:var(--bad)}.tst.warn b{color:var(--warn)}
+.tquick{display:flex;gap:8px;margin:0 0 14px}
+.tquick button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.tquick svg{color:var(--pri)}
+.tgrp{padding-bottom:4px}
+.tgh{margin:0;padding:14px 16px 6px;font-family:inherit!important;font-size:12.5px!important;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tuh{display:flex;align-items:center;gap:10px;width:100%;padding:10px 16px;border:0;border-top:1px solid var(--line);background:var(--surface2);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.tuh .crest{width:18px;height:22px;flex:none}
+.tuh b{flex:1;font-size:14.5px;font-weight:750}
+.tuh i{font-style:normal;color:var(--muted);font-weight:700;font-size:13px}
+.trow{display:flex;align-items:center;gap:12px;padding:10px 16px;border-top:1px solid var(--line)}
+.trow .check{order:-1;flex:none}
+.trow .tico{flex:none;width:30px;height:30px;display:grid;place-items:center;color:var(--muted)}
+.trow .dmain{flex:1;min-width:0}
+.trow .dmain b{font-size:15.5px}
+.trow .dmain small{color:var(--muted)}
+.trow.late .dmain small{color:var(--bad);font-weight:650}
+.trow.late .check{border-color:var(--bad)}
+html.alp .spruch{opacity:.75}
+
+/* Liegenschaft: ruhiger Kopf */
+html.alp .uhero .ukpi{display:none}
+.tgreet h1{font-size:28px;white-space:nowrap}
+.wxchip{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wxchip svg{flex:none}
+.trow.dmg .tico{color:var(--warn)}
+.trow.dmg.hi .tico,.trow.dmg.hi .dmain small{color:var(--bad)}
+.trow.dmg .check{order:2}

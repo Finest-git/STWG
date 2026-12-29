@@ -194,6 +194,64 @@ function dmgEnhance(uid,opts){
     if(pre&&pre.send){ var nb=Object.assign({},body,{verw:'Ja'}); saveDoc('entries',id,nb); shareDamage(Object.assign({id:id},nb)); }
   };
 }""")
+# ===== Startseite «Heute» wie im Entwurf =====
+rep("function modeNote(){","function modeNote(){\n  if(APP_NEU && !S.homeNote) return '';")
+rep("function todayView(){\n  var now=new Date();","function todayView(){\n  if(APP_NEU) return todayNeu();\n  var now=new Date();")
+rep("function todayView(){",r"""function wxChip(){
+  var w=S.wx; if(!w||!w.d||Date.now()-w.t>12*3600000) return '';
+  var d=w.d, c=d.current, dy=d.daily, t=[];
+  t.push(Math.round(c.temperature_2m)+'° '+(WXC[c.weather_code]||''));
+  var sn=Math.max(dy.snowfall_sum[0]||0,dy.snowfall_sum[1]||0), mn=Math.min(dy.temperature_2m_min[0],dy.temperature_2m_min[1]);
+  if(sn>=1) t.push(Math.round(sn)+' cm Schnee: räumen'); else if(mn<=0) t.push('Frost '+Math.round(mn)+'°: Glätte');
+  return '<button class="wxchip" data-act="wx-open">'+svg('<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>',15)+esc(t.join(' · '))+'</button>';
+}
+function todayNeu(){
+  var now=new Date();
+  var h='<header class="thead"><div class="tdate">'+WDL[now.getDay()]+', '+now.getDate()+'. '+MONTHS[now.getMonth()]+'</div><div class="tgreet"><img src="../logo.png" alt=""><h1>'+greet()+'</h1>'+
+    (S.units.length?'<button class="btn small" data-act="quick">+ Erfassen</button>':'')+'</div>'+wxChip()+'</header>';
+  if(S.err) h+='<div class="note">Die Daten konnten nicht gelesen werden ('+esc(S.err)+'). Bitte Seite neu laden.</div>';
+  if(!S.units.length) return h+welcomeHTML(false)+backupFooter();
+  var all=dueItems(), late=all.filter(function(x){ return x.n<0; }), tod=all.filter(function(x){ return x.n===0; }),
+      week=all.filter(function(x){ return x.n>0&&x.n<=7; }), later=all.filter(function(x){ return x.n>7; }), dm=openDamages();
+  h+=nextCard();
+  h+='<section class="tstats">'+
+    '<button class="tst'+(late.length?' bad':'')+'" data-act="stat-go" data-k="late"><b>'+late.length+'</b><span>überfällig</span></button>'+
+    '<button class="tst" data-act="stat-go" data-k="'+(late.length?'late':'week')+'"><b>'+tod.length+'</b><span>heute</span></button>'+
+    '<button class="tst'+(dm.length?' warn':'')+'" data-act="stat-go" data-k="dmg"><b>'+dm.length+'</b><span>'+(dm.length===1?'Schaden':'Schäden')+' offen</span></button></section>';
+  h+='<div class="tquick"><button data-act="quick-receipt">'+svg(IC2.receipt||ICON.expense,18)+'Quittung</button><button data-act="quick-k" data-k="invoice">'+svg(ICON.invoice,18)+'Rechnung</button><button data-act="quick-k" data-k="log">'+svg(ICON.log,18)+'Rapport</button></div>';
+  // Heute: überfällig + heute, nach Liegenschaft
+  var now2=late.concat(tod);
+  var grp=function(title,g,items){
+    if(!items.length) return '';
+    var by={}, order=[];
+    items.forEach(function(x){ if(!by[x.u.id]){ by[x.u.id]=[]; order.push(x.u); } by[x.u.id].push(x); });
+    return '<section class="panel tgrp" data-g="'+g+'"><h2 class="tgh">'+title+'</h2>'+order.map(function(u){
+      return '<button class="tuh" data-act="open-unit" data-id="'+esc(u.id)+'" style="--uc:'+unitColor(u)+'">'+crest(u,20)+'<b>'+esc(u.name)+'</b><i>'+by[u.id].length+'</i></button>'+by[u.id].map(function(x){ return tRow(x); }).join('');
+    }).join('')+'</section>';
+  };
+  if(now2.length) h+=grp('Heute',late.length?'late':'today',now2);
+  h+=grp(now2.length?'Diese Woche':'Diese Woche','week',week);
+  if(!now2.length&&!week.length) h+='<section class="panel" data-g="week"><p class="hint" style="padding:16px">'+(funOn()?esc(CALML[dayIdx()%CALML.length]):'Nichts fällig. Alles im grünen Bereich.')+'</p></section>';
+  if(dm.length) h+='<section class="panel tgrp" data-g="dmg"><h2 class="tgh">Offene Schäden</h2>'+dm.slice(0,8).map(function(e){ var u=unitById(e.unit), hn=e.house?houseOf(u,e.house):''; return '<div class="trow dmg'+(e.sev==='Hoch'?' hi':'')+'"><span class="tico">'+svg(ICON.damage,19)+'</span><button class="dmain" data-act="open-entry" data-id="'+esc(e.id)+'"><b>'+esc(e.title)+'</b><small>'+esc([e.sev==='Hoch'?'Dringend':'',S.units.length>1&&u?u.name:'',hn,e.area,e.status||'Gemeldet'].filter(Boolean).join(' · '))+'</small></button>'+checkBtn(e,false)+'</div>'; }).join('')+'</section>';
+  h+=monthCloseCard();
+  if(later.length) h+=grp('Demnächst','later',later.slice(0,S.allLater?20:4))+(later.length>4?'<div class="maphide"><button class="linkbtn" data-act="later-all">'+(S.allLater?'Weniger anzeigen':'Alle '+Math.min(later.length,20)+' anzeigen')+'</button></div>':'');
+  S.homeNote=true; var bn=modeNote(); S.homeNote=false;
+  if(bn) h+=bn;
+  h+=mapHidden()?'':mapPanel()+'<div class="maphide"><button class="linkbtn" data-act="map-toggle">Karte ausblenden</button></div>';
+  if(funOn()) h+=spruchCard();
+  h+=backupFooter();
+  if(mapHidden()) h+='<div class="maphide"><button class="linkbtn" data-act="map-toggle">Karte der Liegenschaften zeigen</button></div>';
+  return h;
+}
+function tRow(x){
+  var e=x.e, k=e.kind, hn=e.house?houseOf(x.u,e.house):'', sub=[];
+  sub.push(x.n<0?'seit '+(-x.n)+(x.n===-1?' Tag':' Tagen')+' fällig':x.n===0?'heute'+(e.time?' · '+e.time+' Uhr':''):fmtDate(x.d).slice(0,6)+' · '+relShort(x.n));
+  if(k==='contract') sub.push('Vertrag läuft ab'); else if(k==='asset') sub.push('Wartung'); else if(k==='appointment') sub.push('Termin');
+  if(hn) sub.push(hn); if(k==='task'&&STEP[e.repeat]) sub.push(e.repeat.toLowerCase());
+  return '<div class="trow'+(x.n<0?' late':'')+'">'+(k==='task'?checkBtn(e,false):'<span class="tico">'+svg(ICON[k]||ICON.task,18)+'</span>')+'<button class="dmain" data-act="open-entry" data-id="'+esc(e.id)+'"><b>'+esc(e.title)+'</b><small>'+esc(sub.join(' · '))+'</small></button></div>';
+}
+function todayView(){""")
+rep("  else if(a==='utab'){","  else if(a==='wx-open'){ var wc=weatherCard(); if(wc) sheet('Wetter',wc); }\n  else if(a==='utab'){")
 # Manifest und Service Worker
 rep('<link rel="manifest" href="manifest.webmanifest">','<link rel="manifest" href="manifest.webmanifest">')
 s=s.replace("</style><title>","/*ALPCSS*/</style><title>",1)
