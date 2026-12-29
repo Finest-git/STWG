@@ -3305,7 +3305,7 @@ document.addEventListener('click',function(ev){
   else if(a==='pdf-entry'){ var pe=entryById(id); if(pe) printHtml(pe.kind==='key'?keyPdf(pe):damagePdf(pe)); }
   else if(a==='pwa-install'){ if(BIP){ var bp=BIP; BIP=null; bp.prompt(); bp.userChoice.then(function(){ render(); }); } }
   else if(a==='welcome-open') openWelcome();
-  else if(a==='app-switch') location.href=APP_NEU?'../':'neu/';
+  else if(a==='app-switch'){ var to=new URL(APP_NEU?'../':'neu/',location.href).href; closeForm(false); setTimeout(function(){ location.assign(to); },350); }
   else if(a==='ex-remove') removeExample().catch(function(){ toast('Beispiel konnte nicht entfernt werden.'); });
   else if(a==='load-example') loadExample().catch(function(){ toast('Beispiel konnte nicht geladen werden.'); });
   else if(a==='tmr-start') tmrStart(id);
