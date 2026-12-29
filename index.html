@@ -85,6 +85,11 @@ html.nd body.printing #report .iv-pay{border-top-color:var(--acc)}
 .lkb.on{border:2px solid var(--pri);background:var(--pri-soft)}
 .lksw{width:18px;height:18px;border-radius:50%;display:inline-block}
 /* Ruhigere Optik (v54) */
+html.nd .stats .stat[data-act]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
+html.nd .stats .stat[data-act]:active{transform:scale(.96)}
+#app section[data-g]{scroll-margin-top:12px}
+@keyframes gflash{0%{box-shadow:0 0 0 3px var(--pri)}100%{box-shadow:0 0 0 3px transparent}}
+#app section.flash{animation:gflash 1.4s ease-out}
 #app .dmain b{hyphens:auto;-webkit-hyphens:auto;hyphenate-limit-chars:10 4 4;-webkit-hyphenate-limit-before:4;-webkit-hyphenate-limit-after:4;font-size:15px}
 #app .dw{font-size:12.5px}#app .dw small{font-size:11.5px}
 #app .ulink{text-decoration:none!important;display:inline-flex;align-items:center;gap:5px;padding:1px 8px 1px 6px;margin:1px 0;border-radius:999px;font-weight:600;font-size:12.5px;color:var(--ink);background:color-mix(in srgb,var(--uc,var(--pri)) 18%,transparent);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
@@ -479,7 +484,7 @@ details.ivs{border:1px solid var(--line);border-radius:12px;padding:8px 12px}det
 'use strict';
 
 /* Versionsnummer: bei jedem Hochladen um 1 erhöhen, dann siehst du unten in der App, ob das Update angekommen ist. */
-var APPV='54';
+var APPV='55';
 
 /* ---------- Hilfsfunktionen ---------- */
 var $ = function(s, r){ return (r||document).querySelector(s); };
@@ -2028,9 +2033,20 @@ function dueRow(x,showUnit){
   return '<div class="drow'+(showUnit?' urow':'')+'"'+(showUnit?' style="--uc:'+unitColor(x.u)+'"':'')+'>'+kindTile(k)+'<button class="dmain" data-act="open-entry" data-id="'+esc(e.id)+'"><b>'+esc(e.title)+'</b><small>'+sj(sub)+'</small></button>'+
     '<span class="dw '+whenClass(x.n)+(k==='task'?'':' nochk')+'">'+(x.n===0?'heute':esc(fmtDate(x.d).slice(0,6))+'<small>'+esc(relShort(x.n))+'</small>')+'</span>'+(k==='task'?checkBtn(e,false):'')+'</div>';
 }
+function statGo(k){
+  var q=function(g){ return document.querySelector('#app section[data-g="'+g+'"]'); }, t=null, msg='';
+  if(k==='late'){ t=q('late'); msg='Nichts überfällig.'; }
+  else if(k==='week'){ t=q('today')||q('week'); }
+  else if(k==='dmg'){ t=q('dmg'); msg='Keine offenen Schäden.'; }
+  else if(k==='task'){ var c=document.querySelector('#app section[data-g] [data-act="toggle"]'); t=c&&c.closest('section'); msg='Keine offenen Aufgaben mit Datum. Alle Aufgaben findest du in der Liegenschaft.'; }
+  if(!t){ if(msg) toast(msg); return; }
+  t.scrollIntoView({behavior:'smooth',block:'start'});
+  document.querySelectorAll('#app section.flash').forEach(function(x){ x.classList.remove('flash'); }); void t.offsetWidth; t.classList.add('flash');
+}
 function dueGroup(title,items,cls,showUnit){
   if(!items.length) return '';
-  return '<section class="panel"><h2 class="ph2 '+cls+'">'+title+'<i>'+items.length+'</i></h2>'+items.map(function(x){ return dueRow(x,showUnit); }).join('')+'</section>';
+  var g={'Überfällig':'late','Heute':'today','Diese Woche':'week','Demnächst':'later'}[title]||'';
+  return '<section class="panel"'+(g?' data-g="'+g+'"':'')+'><h2 class="ph2 '+cls+'">'+title+'<i>'+items.length+'</i></h2>'+items.map(function(x){ return dueRow(x,showUnit); }).join('')+'</section>';
 }
 function damageRows(list,showUnit){
   return list.map(function(e){
@@ -2064,15 +2080,15 @@ function todayView(){
   var openTasks=S.entries.filter(function(e){ return e.kind==='task' && isOpen(e) && unitById(e.unit); });
   h+=spruchCard();
   h+='<section class="stats" aria-label="Übersicht">'+
-    '<div class="stat'+(late.length?' bad':' zero')+'" style="--sc:var(--bad)"><i class="sti">'+svg(ICON.log,16)+'</i><b>'+late.length+'</b><span>Überfällig</span>'+(multi?uchips(byUnit(late,function(x){ return x.u; })):'')+'</div>'+
-    '<div class="stat'+(tod.length+week.length?'':' zero')+'" style="--sc:#d9822b"><i class="sti">'+svg(ICON.appointment,16)+'</i><b>'+(tod.length+week.length)+'</b><span>Diese Woche</span>'+(multi?uchips(byUnit(tod.concat(week),function(x){ return x.u; })):'')+'</div>'+
-    '<div class="stat'+(dm.length?' warn':' zero')+'" style="--sc:var(--c-damage)"><i class="sti">'+svg(ICON.damage,16)+'</i><b>'+dm.length+'</b><span>Offene Schäden</span>'+(multi?uchips(byUnit(dm,function(e){ return unitById(e.unit); })):'')+'</div>'+
-    '<div class="stat'+(openTasks.length?'':' zero')+'" style="--sc:var(--c-task)"><i class="sti">'+svg(ICON.task,16)+'</i><b>'+openTasks.length+'</b><span>Offene Aufgaben</span>'+(multi?uchips(byUnit(openTasks,function(e){ return unitById(e.unit); })):'')+'</div></section>';
+    '<div class="stat'+(late.length?' bad':' zero')+'" data-act="stat-go" data-k="late" role="button" tabindex="0" style="--sc:var(--bad)"><i class="sti">'+svg(ICON.log,16)+'</i><b>'+late.length+'</b><span>Überfällig</span>'+(multi?uchips(byUnit(late,function(x){ return x.u; })):'')+'</div>'+
+    '<div class="stat'+(tod.length+week.length?'':' zero')+'" data-act="stat-go" data-k="week" role="button" tabindex="0" style="--sc:#d9822b"><i class="sti">'+svg(ICON.appointment,16)+'</i><b>'+(tod.length+week.length)+'</b><span>Diese Woche</span>'+(multi?uchips(byUnit(tod.concat(week),function(x){ return x.u; })):'')+'</div>'+
+    '<div class="stat'+(dm.length?' warn':' zero')+'" data-act="stat-go" data-k="dmg" role="button" tabindex="0" style="--sc:var(--c-damage)"><i class="sti">'+svg(ICON.damage,16)+'</i><b>'+dm.length+'</b><span>Offene Schäden</span>'+(multi?uchips(byUnit(dm,function(e){ return unitById(e.unit); })):'')+'</div>'+
+    '<div class="stat'+(openTasks.length?'':' zero')+'" data-act="stat-go" data-k="task" role="button" tabindex="0" style="--sc:var(--c-task)"><i class="sti">'+svg(ICON.task,16)+'</i><b>'+openTasks.length+'</b><span>Offene Aufgaben</span>'+(multi?uchips(byUnit(openTasks,function(e){ return unitById(e.unit); })):'')+'</div></section>';
   h+=monthCloseCard();
   h+=weatherCard();
   h+=dueGroup('Überfällig',late,'late',multi)+dueGroup('Heute',tod,'',multi)+dueGroup('Diese Woche',week,'',multi);
-  if(!late.length&&!tod.length&&!week.length) h+='<section class="panel"><h2 class="ph2">Diese Woche</h2><p class="hint" style="padding:0 16px 16px">'+(funOn()?esc(CALML[dayIdx()%CALML.length]):'Nichts fällig. Alles im grünen Bereich.')+'</p></section>';
-  if(dm.length) h+='<section class="panel"><h2 class="ph2">Offene Schäden<i>'+dm.length+'</i></h2>'+damageRows(dm.slice(0,8),multi)+'</section>';
+  if(!late.length&&!tod.length&&!week.length) h+='<section class="panel" data-g="week"><h2 class="ph2">Diese Woche</h2><p class="hint" style="padding:0 16px 16px">'+(funOn()?esc(CALML[dayIdx()%CALML.length]):'Nichts fällig. Alles im grünen Bereich.')+'</p></section>';
+  if(dm.length) h+='<section class="panel" data-g="dmg"><h2 class="ph2">Offene Schäden<i>'+dm.length+'</i></h2>'+damageRows(dm.slice(0,8),multi)+'</section>';
   h+=mapHidden()?'<button class="btn mapshow" data-act="map-toggle">Karte der Liegenschaften zeigen</button>':mapPanel()+'<div class="maphide"><button class="linkbtn" data-act="map-toggle">Karte ausblenden</button></div>';
   if(later.length) h+=dueGroup('Demnächst',later.slice(0,S.allLater?20:4),'',multi)+(later.length>4?'<div class="maphide"><button class="linkbtn" data-act="later-all">'+(S.allLater?'Weniger anzeigen':'Alle '+Math.min(later.length,20)+' anzeigen')+'</button></div>':'');
   h+=backupFooter();
@@ -2932,6 +2948,7 @@ document.addEventListener('click',function(ev){
   else if(a==='load-example') loadExample().catch(function(){ toast('Beispiel konnte nicht geladen werden.'); });
   else if(a==='tmr-start') tmrStart(id);
   else if(a==='map-toggle'){ try{ localStorage.setItem('stwg-map-hide',mapHidden()?'':'1'); }catch(e){} render(); }
+  else if(a==='stat-go') statGo(k);
   else if(a==='later-all'){ S.allLater=!S.allLater; render(); }
   else if(a==='more-open') openMore();
   else if(a==='mc-rep'){ RPT.sel=id; RPT.ym=k; monthSheet(); }
