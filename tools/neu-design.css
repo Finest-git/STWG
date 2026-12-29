@@ -104,3 +104,58 @@ html.alp .uhero{min-height:250px}
 html.alp .ph2 i,html.alp h2 i{font-family:var(--font)}
 .vorow .check{background:transparent}
 html.alp .tmr{background:color-mix(in srgb,var(--pri) 14%,var(--surface))}
+
+/* Reiter in der Liegenschaft */
+.utabs{position:sticky;top:0;z-index:5;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:12px -16px 0;padding:0 12px;background:var(--bg);border-bottom:1px solid var(--line)}
+.utabs::-webkit-scrollbar{display:none}
+.utabs button{flex:none;display:inline-flex;align-items:center;gap:6px;padding:12px 10px 11px;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font:inherit;font-weight:650;font-size:14.5px;cursor:pointer;white-space:nowrap}
+.utabs button[aria-selected=true]{color:var(--pri);border-bottom-color:var(--pri);font-weight:800}
+.utabs i{font-style:normal;min-width:19px;height:19px;padding:0 6px;border-radius:999px;background:var(--bad-bg);color:var(--bad);font-size:11.5px;font-weight:800;display:grid;place-items:center}
+.utab{padding-top:14px;display:flex;flex-direction:column;gap:12px}
+.utab>.panel,.utab>.info,.utab>.tools,.utab>.sum{margin:0}
+.udmg{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.udmg svg{flex:none;color:var(--warn)}
+.udmg span{display:flex;flex-direction:column;min-width:0}.udmg b{font-weight:750}.udmg small{color:var(--muted);font-size:13px;margin-top:2px}
+.udmg.hi{background:var(--bad-bg);border-color:color-mix(in srgb,var(--bad) 30%,transparent)}.udmg.hi svg,.udmg.hi small{color:var(--bad)}
+.utab .grp{margin:6px 2px -4px}
+.uglances{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.uglance{display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;text-align:left;text-decoration:none;cursor:pointer;min-width:0}
+.uglance svg{flex:none;color:var(--pri)}.uglance.sos svg{color:var(--bad)}
+.uglance span{display:flex;flex-direction:column;min-width:0}.uglance b{font-size:14px;font-weight:750;overflow:hidden;text-overflow:ellipsis}.uglance small{color:var(--muted);font-size:12.5px}
+.ublk{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow)}
+.ublk>header{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 14px}
+.ublk .tile{width:36px;height:36px}
+.ubt{flex:1;min-width:0;display:flex;flex-direction:column;text-align:left;background:none;border:0;padding:0;color:var(--ink);font:inherit;cursor:pointer}
+.ubt b{font-size:15.5px;font-weight:800}.ubt small{color:var(--muted);font-size:12.5px;font-weight:600}.ubt small.late{color:var(--bad)}
+.ubadd{flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--pri);font-size:22px;font-weight:700;cursor:pointer;line-height:1}
+.ublk .list{border-top:1px solid var(--line)}
+.ublk .list>*{border-radius:0!important;border-left:0!important;border-right:0!important;box-shadow:none!important;margin:0!important}
+.ublk .list>*+*{border-top:1px solid var(--line)}
+.ubmore{display:block;width:100%;padding:12px;border:0;border-top:1px solid var(--line);background:var(--surface2);color:var(--pri);font:inherit;font-weight:700;cursor:pointer}
+
+/* Schaden: Foto zuerst */
+.sheet.dmgnew{display:flex;flex-direction:column}
+.sheet.dmgnew>header{order:-3}.sheet.dmgnew>.hint{order:-2}.sheet.dmgnew>#photos{order:-1;margin:0 0 6px}
+.dmgnew #photos h3,.dmgnew #photos>.hint{display:none}
+.dmgnew .pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.dmgnew .pgrid .ph{width:auto;height:auto;aspect-ratio:1}
+.dmgnew .pgrid .ph:first-child{grid-column:1/-1;aspect-ratio:4/3;border-radius:18px}
+.dmgnew .pgrid:empty{display:none}
+.dmgnew .pgrid:empty+.actions [data-act=cam]{flex:1 1 100%;min-height:120px;font-size:17px;border-style:dashed;border-width:2px;background:var(--surface2)}
+.dmgnew .pgrid:not(:empty)+.actions{margin-top:-2px}
+.dmgnew .pgrid:not(:empty)+.actions .btn{min-height:40px;font-size:14px}
+.dmgnew [data-f=title] input{font-size:19px;font-weight:700}
+.sevfld select{display:none}
+.sevseg{display:flex;gap:8px}
+.sevseg button{flex:1;min-height:48px;border-radius:14px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.sevseg button.on{border-color:var(--pri);background:var(--pri-soft);color:var(--pri)}
+.sevseg button.on[data-id=Hoch]{background:var(--bad);border-color:var(--bad);color:#fff}
+.sevseg button.on[data-id=Gering]{background:var(--good-bg);border-color:var(--good);color:var(--good)}
+.sendt{display:flex;align-items:center;gap:12px;margin:14px 0 4px;padding:13px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface);cursor:pointer}
+.sendt>svg{flex:none;color:#25A35A}
+.sendt span{flex:1;display:flex;flex-direction:column;min-width:0}.sendt b{font-size:15px}.sendt small{color:var(--muted);font-size:12.5px}
+.sendt input{position:absolute;opacity:0;pointer-events:none}
+.sendt .sw{flex:none;width:48px;height:30px;border-radius:999px;background:var(--line2);position:relative;transition:background .15s}
+.sendt .sw::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+.sendt input:checked~.sw{background:var(--pri)}.sendt input:checked~.sw::after{left:21px}
+.sendt input:focus-visible~.sw{outline:2px solid var(--pri);outline-offset:2px}
