@@ -1,0 +1,3 @@
+Schriften: Inter (Rasmus Andersson) und Fraunces (Undercase Type),
+beide unter der SIL Open Font License 1.1 (https://openfontlicense.org).
+Quelle: Google Fonts.

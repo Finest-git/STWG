@@ -495,7 +495,7 @@ details.ivs{border:1px solid var(--line);border-radius:12px;padding:8px 12px}det
 'use strict';
 
 /* Versionsnummer: bei jedem Hochladen um 1 erhöhen, dann siehst du unten in der App, ob das Update angekommen ist. */
-var APPV='57';
+var APPV='58';
 
 /* ---------- Hilfsfunktionen ---------- */
 var $ = function(s, r){ return (r||document).querySelector(s); };
@@ -872,8 +872,15 @@ function gdLast(){ try{ return +localStorage.getItem(GDT)||0; }catch(e){ return 
 function gdHave(){ try{ return JSON.parse(localStorage.getItem(GDP)||'{}'); }catch(e){ return {}; } }
 function gdSetHave(h){ try{ localStorage.setItem(GDP,JSON.stringify(h)); }catch(e){} }
 function gdDue(){ return !!bxCfg().url && (local.units.length||local.entries.length) && Date.now()-gdLast()>20*3600000; }
+/* Alte und neue App teilen sich den Drive-Ordner: nur eine sichert automatisch («stwg-gd-owner»). */
+var APP_NEU=false;
+function gdOwner(){ try{ return window.localStorage.getItem('stwg-gd-owner')||'alt'; }catch(e){ return 'alt'; } }
+function gdMine(){ return gdOwner()===(APP_NEU?'neu':'alt'); }
+function gdTake(){ try{ window.localStorage.setItem('stwg-gd-owner',APP_NEU?'neu':'alt'); }catch(e){} toast('Die tägliche Drive-Sicherung läuft jetzt über diese App.'); openDrive(); driveBackup(false); }
 async function driveBackup(silent){
-  if(GDRUN||!bxCfg().url) return; GDRUN=true;
+  if(GDRUN||!bxCfg().url) return;
+  if(!gdMine()){ if(silent) return; if(!confirm((APP_NEU?'Google Drive wird noch von der alten App gesichert.':'Google Drive wird jetzt von der neuen App gesichert.')+'\n\nDiese Sicherung ersetzt die heutige Sicherung der '+(APP_NEU?'alten':'neuen')+' App im Drive.\n\nTrotzdem jetzt sichern?')) return; }
+  GDRUN=true;
   try{
     if(!silent) toast('Sichere auf Google Drive …');
     var ph=await idbAll('photos'), have=gdHave(), todo, up=0;
@@ -894,7 +901,7 @@ async function driveBackup(silent){
     if(!silent) toast('Google-Drive-Sicherung fehlgeschlagen: '+bxErr(err));
   }finally{ GDRUN=false; }
 }
-function gdAuto(){ if(gdDue()) driveBackup(true); }
+function gdAuto(){ if(gdMine() && gdDue()) driveBackup(true); }
 function openDrive(){
   var last=gdLast(), err=''; try{ err=localStorage.getItem(GDE)||''; }catch(e){}
   if(!bxCfg().url){ sheet('Google-Drive-Sicherung','<p class="hint">Die App kann alle Daten und Fotos einmal am Tag automatisch in <b>dein eigenes Google Drive</b> sichern. Dafür richtest du einmalig ein kleines Google-Skript ein, ca. 10 Minuten am PC. Bexio braucht es dafür nicht.</p>'+
@@ -902,6 +909,7 @@ function openDrive(){
     '<div class="actions"><button class="btn primary" data-act="bx-open">Google-Skript verbinden</button></div>'+
     '<p class="hint">Ohne Google geht es auch: <b>Mehr → Jetzt sichern</b> erstellt eine Sicherungsdatei zum Speichern oder Teilen.</p>'); return; }
   sheet('Google-Drive-Sicherung','<p class="hint">Die App sichert einmal am Tag automatisch alle Daten und Fotos in deinen Google-Drive-Ordner <b>«STWG Sicherung»</b>. Die letzten 60 Tage bleiben erhalten.</p>'+
+    (gdMine()?'':'<div class="note">'+(APP_NEU?'Die tägliche Drive-Sicherung macht noch die <b>alte App</b>. Wenn du nur noch die neue App benutzt, stell sie hier um.':'Die tägliche Drive-Sicherung macht jetzt die <b>neue App</b>.')+'<div class="actions" style="margin-top:8px"><button class="btn" data-act="gd-take">'+(APP_NEU?'Drive-Sicherung auf neue App umstellen':'Zurück auf diese App')+'</button></div></div>')+
     '<div class="note'+(err?'':' bxok')+'">Letzte Sicherung: <b>'+(last?fmtDate(ymd(new Date(last)))+' '+new Date(last).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'}):'noch nie')+'</b>'+(err?'<br>Letzter Fehler: '+esc(err):'')+'</div>'+
     '<div class="actions"><button class="btn primary" data-act="gd-save">Jetzt sichern</button><button class="btn" data-act="gd-list">Wiederherstellen …</button></div><div id="gd-out" class="hint" aria-live="polite"></div>');
 }
@@ -2020,7 +2028,7 @@ function openMore(){
     g('Sicherung',[b('backup-save','save','Jetzt sichern','teilen oder speichern'),b('backup-file','file','Als Datei','in Downloads'),b('backup-load','open','Sicherung laden',''),b('gd-open','cloud','Google Drive',gl?'zuletzt '+new Date(gl).toLocaleDateString('de-CH'):(bxCfg().url?'noch nie':'einrichten'))])+
     g('Auswertungen',[b('month-open','log','Monatsrapport','Stunden, Material, PDF'),b('cost-open','coin','Kosten','pro Liegenschaft'),b('report-pdf','print','Gesamtbericht','als PDF'),b('done-open','done','Erledigt','was gemacht wurde')])+
     g('Kalender',[b('ics-all','appointment','Wartungen & Verträge','in den Handy-Kalender'),b('backup-ics','bell','Freitags-Erinnerung','zum Sichern')])+
-    g('Einstellungen',[b('look-open','palette','Design','Farben, hell/dunkel'),b('bx-open','link','Google &amp; Bexio','Verbindung'),b('fun-toggle','chat','Sprüche',funOn()?'sind an':'sind aus'),b('welcome-open','today','Erste Schritte','Hilfe zum Start')]));
+    g('Einstellungen',[b('look-open','palette','Design','Farben, hell/dunkel'),b('bx-open','link','Google &amp; Bexio','Verbindung'),b('fun-toggle','chat','Sprüche',funOn()?'sind an':'sind aus'),b('welcome-open','today','Erste Schritte','Hilfe zum Start'),b('app-switch','unit',APP_NEU?'Alte App':'Neue App',APP_NEU?'öffnen':'ausprobieren')]));
 }
 /* Willkommen / Erste Schritte */
 var BIP=null;
@@ -2959,6 +2967,7 @@ document.addEventListener('click',function(ev){
   else if(a==='gd-open') openDrive();
   else if(a==='gd-save') driveBackup(false).then(function(){ if(M&&$('#gd-out')) openDrive(); });
   else if(a==='gd-list') gdList();
+  else if(a==='gd-take') gdTake();
   else if(a==='gd-get') gdRestore(id);
   else if(a==='backup-ics') icsReminder();
   else if(a==='quick-photo') quickPhoto('damage');
@@ -2996,6 +3005,7 @@ document.addEventListener('click',function(ev){
   else if(a==='pdf-entry'){ var pe=entryById(id); if(pe) printHtml(pe.kind==='key'?keyPdf(pe):damagePdf(pe)); }
   else if(a==='pwa-install'){ if(BIP){ var bp=BIP; BIP=null; bp.prompt(); bp.userChoice.then(function(){ render(); }); } }
   else if(a==='welcome-open') openWelcome();
+  else if(a==='app-switch') location.href=APP_NEU?'../':'neu/';
   else if(a==='ex-remove') removeExample().catch(function(){ toast('Beispiel konnte nicht entfernt werden.'); });
   else if(a==='load-example') loadExample().catch(function(){ toast('Beispiel konnte nicht geladen werden.'); });
   else if(a==='tmr-start') tmrStart(id);
