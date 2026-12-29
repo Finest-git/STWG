@@ -36,6 +36,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        web.evaluateJavascript("window.appPause && appPause(true)", null);
         web.onPause();
     }
 
@@ -43,6 +44,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        web.evaluateJavascript("window.appPause && appPause(false)", null);
     }
 
     @Override

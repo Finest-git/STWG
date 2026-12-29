@@ -22,6 +22,7 @@
 
 <main id="rank" class="screen page" hidden>
   <header><button class="ico" data-home aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><h2>Rangliste</h2></header>
+  <div id="seasons" class="two"></div>
   <p id="rankInfo"></p>
   <ol id="rankList" class="scroll"></ol>
 </main>
@@ -29,16 +30,16 @@
 <main id="game" class="screen" hidden>
   <header><button class="ico" id="back" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><h2 id="lvl"></h2><span id="hearts" role="img"></span></header>
   <div id="band"></div>
-  <div id="frame"><div id="mosaic"></div><div id="board" role="grid" aria-label="Spielfeld"></div></div>
+  <div id="frame"><div id="mosaic"></div><div id="board" role="grid" aria-label="Spielfeld"></div><div id="hint" aria-hidden="true"></div></div>
   <div id="info"></div>
-  <div id="tipBox" hidden><p id="tipText" aria-live="polite"></p><button class="btn" id="tipNext">Forelle einsetzen</button></div>
+  <div id="tipBox" hidden><div aria-live="polite"><small id="tipKey">× = schon gesperrt</small><b id="tipLead"></b><p id="tipText"></p></div><div class="two"><button class="sec" id="tipSelf">Selber machen</button><button class="btn quiet" id="tipDo"></button></div></div>
   <div id="tools">
     <div class="two"><button class="sec tool" id="mBait"></button><button class="sec tool" id="mFish"></button></div>
-    <div class="acts"><button class="sec" id="undo">Rückgängig</button><button class="sec" id="reset" aria-label="Level neu starten"><svg viewBox="0 0 24 24"><path d="M5 12a7.500 7.500 0 1 0 2.500-5.600M8 2v5h5"/></svg></button><button class="btn" id="tip"></button></div>
+    <div class="acts"><button class="sec" id="undo">Rückgängig</button><button class="sec" id="reset" aria-label="Level neu starten"><svg viewBox="0 0 24 24"><path d="M5 12a7.500 7.500 0 1 0 2.500-5.600M8 2v5h5"/></svg></button><button class="btn quiet" id="tip"></button></div>
   </div>
   <div id="party" aria-hidden="true"></div>
 </main>
 
 <div id="veil" hidden><section id="dialog" role="dialog" aria-modal="true"></section></div>
-<script src="logic.js"></script><script src="levels.js"></script><script src="rank.js"></script><script src="art.js"></script><script src="game.js"></script>
+<script src="logic.js"></script><script src="levels.js"></script><script src="rank.js"></script><script src="art.js"></script><script src="sound.js"></script><script src="game.js"></script>
 </body></html>

@@ -86,9 +86,16 @@ header h2{flex:1;padding-top:3px}
 .shout{position:absolute;left:50%;top:-20px;z-index:8;font:400 27px Limelight;white-space:nowrap;background:var(--red);color:var(--cream);padding:7px 20px 4px;border-radius:0 18px 0 18px;box-shadow:0 0 0 3px var(--cream);animation:shout 1.3s both;pointer-events:none}
 .shout.low{top:auto;bottom:-14px}
 @keyframes shout{0%{transform:translate(-50%,40px) scale(.4);opacity:0}18%{transform:translate(-50%,0) scale(1.08) rotate(-3deg);opacity:1}75%{transform:translate(-50%,-4px) rotate(-3deg);opacity:1}100%{transform:translate(-50%,-34px);opacity:0}}
-.hole{box-shadow:0 0 0 3000px #06182ccc,0 0 0 4px var(--cream);z-index:7;border-radius:3px;animation:pulse 1s infinite alternate}
-@keyframes pulse{to{box-shadow:0 0 0 3000px #06182ccc,0 0 0 8px var(--sun2)}}
-.tipping #board{overflow:hidden}
+/* Startforelle: gelbe Scheibe */
+.given .disc{background:var(--sun2);animation:start .7s .5s 2 alternate}
+@keyframes start{to{transform:scale(1.35)}}
+#hint{position:absolute;inset:7px;pointer-events:none;z-index:4}#hint svg{width:100%;height:100%;overflow:visible}
+.dark{fill:#06182c;fill-opacity:.62}
+.no{stroke:#fffaf0;stroke-width:.07;stroke-linecap:round;fill:none;paint-order:stroke}
+.why{fill:none;stroke:#fffaf0;stroke-width:.09}
+.by{fill:none;stroke:#fffaf0;stroke-width:.1}
+.aim{fill:#f4c550;fill-opacity:.35;stroke:#f4c550;stroke-width:.12;animation:aim .7s infinite alternate}
+@keyframes aim{to{fill-opacity:.85;stroke:#fffaf0}}
 /* Sieg: Welle über das Mosaik, alle Forellen springen, die grosse Forelle fliegt über den See */
 .win .cell::after{content:"";position:absolute;inset:1px;border-radius:3px;background:var(--cream);opacity:0;animation:wave .55s calc(var(--w)*65ms) both}
 @keyframes wave{40%{opacity:.85;transform:scale(1.06)}100%{opacity:0}}
@@ -111,8 +118,11 @@ header h2{flex:1;padding-top:3px}
 .acts{display:grid;grid-template-columns:1fr 52px 1.35fr;gap:10px;margin:4px 5px 0}
 .acts .sec{font-size:17px;padding-inline:4px}#reset{display:grid;place-items:center;padding:0}
 #tip small{display:block;font-weight:500;font-size:14px}
-#game>#tipBox{z-index:8;background:var(--cream);border-radius:0 28px 0 28px;padding:16px;display:grid;gap:12px;min-height:124px}
-#tipBox .btn{min-height:50px}
+#game>#tipBox{z-index:8;background:var(--cream);border-radius:0 28px 0 28px;padding:14px 14px 12px;display:grid;gap:10px;font-size:17px;line-height:1.2}
+#tipLead{display:block;font-size:19px;margin-bottom:3px}
+#tipKey{float:right;font-size:14px;line-height:22px;margin-left:8px}
+#tipBox .two{margin:0}#tipBox .btn,#tipBox .sec{min-height:48px}#tipBox .sec{background:#dfeaf0}
+#seasons{margin:4px 0 12px}#seasons .on{background:var(--navy);color:var(--cream)}
 
 #veil{position:fixed;inset:0;background:#06182cd0;display:grid;place-items:center;padding:16px;z-index:20;animation:fade .25s}
 @keyframes fade{from{opacity:0}}
@@ -133,5 +143,6 @@ header h2{flex:1;padding-top:3px}
 .opt{display:flex;align-items:center;justify-content:space-between;text-align:left;font-size:19px}
 .opt i{flex:none;width:54px;height:32px;border-radius:16px;background:#a99f86;position:relative}.opt i::after{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:var(--cream);top:3px;left:3px;transition:left .15s}
 .opt[aria-checked=true] i{background:#2f6b6a}.opt[aria-checked=true] i::after{left:25px}
-@media(max-height:650px){#info{margin:16px 0 8px;font-size:16px}#frame{width:min(100%,calc(100vh - 290px))}.tool{min-height:52px}#dialog{gap:10px;padding-top:18px}.stars .star{width:44px;height:44px}}
+@media(max-height:800px){#game>#tipBox{font-size:16px;margin-top:14px}}
+@media(max-height:650px){#game>#tipBox{padding:10px 12px;gap:6px;font-size:15px;margin-top:14px;line-height:1.15}#tipLead{font-size:16px;margin:0}#tipBox .btn,#tipBox .sec{min-height:42px;font-size:16px;padding-block:8px 5px}#info{margin:16px 0 8px;font-size:16px}#frame{width:min(100%,calc(100vh - 290px))}.tool{min-height:52px}#dialog{gap:10px;padding-top:18px}.stars .star{width:44px;height:44px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}

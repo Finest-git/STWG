@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 KEY="${FISCHDOKU_KEY:?Pfad zum Signierschlüssel in FISCHDOKU_KEY angeben}"; PASS="${FISCHDOKU_PASS:-fischdoku}"
-VERSION=2.0; CODE=2
+VERSION=3.0; CODE=3
 JAR=/usr/lib/android-sdk/platforms/android-23/android.jar
 OUT=$(mktemp -d); trap 'rm -rf "$OUT"' EXIT
 mkdir "$OUT/classes"
