@@ -36,7 +36,7 @@ async function migrateOld(){
       await new Promise(function(res){ var tx=nu.transaction(stores[i],'readwrite'), os=tx.objectStore(stores[i]); rows.forEach(function(r){ os.put(r); }); tx.oncomplete=res; tx.onerror=tx.onabort=res; });
     }
     old.close();
-    try{ for(var k=0;k<L.length;k++){ var key=L.key(k); if(key&&key.indexOf('stwg-')===0&&!SHARED_LS[key]&&key!=='stwg-design'&&key!=='stwg-accent') L.setItem('neu:'+key,L.getItem(key)); } }catch(e){}
+    try{ for(var k=0;k<L.length;k++){ var key=L.key(k); if(key&&key.indexOf('stwg-')===0&&!SHARED_LS[key]&&key!=='stwg-design'&&key!=='stwg-accent'&&key!=='stwg-theme') L.setItem('neu:'+key,L.getItem(key)); } }catch(e){}
   }
   nu.close();
   try{ L.setItem('neu:migrated',String(Date.now())); }catch(e){}
@@ -55,7 +55,7 @@ rep("function ndOn(){ return lookGet('design','neu')==='neu'; }","function ndOn(
 rep("<meta name=\"theme-color\" content=\"#0f4c5c\">","<meta name=\"theme-color\" content=\"#0f5e57\">")
 rep("  r.classList.toggle('nd',nd);","  r.classList.toggle('nd',nd); r.classList.add('alp'); a='';")
 rep("var mt=document.querySelector('meta[name=theme-color]'), c='#0f4c5c';","var mt=document.querySelector('meta[name=theme-color]'), c=(r.getAttribute('data-theme')==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))?'#0e1714':'#f5f2ec';")
-rep("  if(mt) mt.setAttribute('content',c);\n}","  if(mt) mt.setAttribute('content',c);\n}\nfunction openLookNeu(){ var t=lookGet('theme',''); var o=function(v,l){ return '<button class=\"lkb'+(v===t?' on':'')+'\" data-act=\"look-t\" data-id=\"'+v+'\">'+l+'</button>'; };\n  sheet('Design','<div class=\"lkg\"><b>Hell oder dunkel</b><div class=\"lkr\">'+o('','Automatisch')+o('light','Hell (Papier)')+o('dark','Dunkel (Nacht)')+'</div><p class=\"hint\">«Automatisch» folgt der Einstellung des Handys.</p></div>'); }")
+rep("  if(mt) mt.setAttribute('content',c);\n}","  if(mt) mt.setAttribute('content',c);\n}\nfunction openLookNeu(){ var t=lookGet('theme','light'); var o=function(v,l){ return '<button class=\"lkb'+(v===t?' on':'')+'\" data-act=\"look-t\" data-id=\"'+v+'\">'+l+'</button>'; };\n  sheet('Design','<div class=\"lkg\"><b>Hell oder dunkel</b><div class=\"lkr\">'+o('','Automatisch')+o('light','Hell (Papier)')+o('dark','Dunkel (Nacht)')+'</div><p class=\"hint\">Standard ist «Hell», gut lesbar draussen. «Automatisch» folgt der Einstellung des Handys.</p></div>'); }")
 rep("  else if(a==='look-t') lookSet('theme',id);","  else if(a==='look-t'){ try{ localStorage.setItem('stwg-theme',id); }catch(e){} applyLook(); render(); openLookNeu(); }")
 rep("  else if(a==='look-open')","  else if(a==='look-open'){ openLookNeu(); }\n  else if(a==='look-open-alt')")
 # Navigation mit Kamera in der Mitte
@@ -194,6 +194,107 @@ function dmgEnhance(uid,opts){
     if(pre&&pre.send){ var nb=Object.assign({},body,{verw:'Ja'}); saveDoc('entries',id,nb); shareDamage(Object.assign({id:id},nb)); }
   };
 }""")
+# ===== Startseite «Heute» wie im Entwurf =====
+rep("function modeNote(){","function modeNote(){\n  if(APP_NEU && !S.homeNote) return '';")
+rep("function todayView(){\n  var now=new Date();","function todayView(){\n  if(APP_NEU) return todayNeu();\n  var now=new Date();")
+rep("function todayView(){",r"""function wxChip(){
+  var w=S.wx; if(!w||!w.d||Date.now()-w.t>12*3600000) return '';
+  var d=w.d, c=d.current, dy=d.daily, t=[];
+  t.push(Math.round(c.temperature_2m)+'° '+(WXC[c.weather_code]||''));
+  var sn=Math.max(dy.snowfall_sum[0]||0,dy.snowfall_sum[1]||0), mn=Math.min(dy.temperature_2m_min[0],dy.temperature_2m_min[1]);
+  if(sn>=1) t.push(Math.round(sn)+' cm Schnee: räumen'); else if(mn<=0) t.push('Frost '+Math.round(mn)+'°: Glätte');
+  return '<button class="wxchip" data-act="wx-open">'+svg('<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>',15)+esc(t.join(' · '))+'</button>';
+}
+function todayNeu(){
+  var now=new Date();
+  var h='<header class="thead"><div class="tdate">'+WDL[now.getDay()]+', '+now.getDate()+'. '+MONTHS[now.getMonth()]+'</div><div class="tgreet"><img src="../logo.png" alt=""><h1>'+greet()+'</h1>'+
+    (S.units.length?'<button class="btn small" data-act="quick">+ Erfassen</button>':'')+'</div>'+wxChip()+'</header>';
+  if(S.err) h+='<div class="note">Die Daten konnten nicht gelesen werden ('+esc(S.err)+'). Bitte Seite neu laden.</div>';
+  if(!S.units.length) return h+welcomeHTML(false)+backupFooter();
+  var all=dueItems(), late=all.filter(function(x){ return x.n<0; }), tod=all.filter(function(x){ return x.n===0; }),
+      week=all.filter(function(x){ return x.n>0&&x.n<=7; }), later=all.filter(function(x){ return x.n>7; }), dm=openDamages();
+  h+=nextCard();
+  h+='<section class="tstats">'+
+    '<button class="tst'+(late.length?' bad':'')+'" data-act="stat-go" data-k="late"><b>'+late.length+'</b><span>überfällig</span></button>'+
+    '<button class="tst" data-act="stat-go" data-k="'+(late.length?'late':'week')+'"><b>'+tod.length+'</b><span>heute</span></button>'+
+    '<button class="tst'+(dm.length?' warn':'')+'" data-act="stat-go" data-k="dmg"><b>'+dm.length+'</b><span>'+(dm.length===1?'Schaden':'Schäden')+' offen</span></button></section>';
+  h+='<div class="tquick"><button data-act="quick-receipt">'+svg(IC2.receipt||ICON.expense,18)+'Quittung</button><button data-act="quick-k" data-k="invoice">'+svg(ICON.invoice,18)+'Rechnung</button><button data-act="quick-k" data-k="log">'+svg(ICON.log,18)+'Rapport</button></div>';
+  // Heute: überfällig + heute, nach Liegenschaft
+  var now2=late.concat(tod);
+  var grp=function(title,g,items){
+    if(!items.length) return '';
+    var by={}, order=[];
+    items.forEach(function(x){ if(!by[x.u.id]){ by[x.u.id]=[]; order.push(x.u); } by[x.u.id].push(x); });
+    return '<section class="panel tgrp" data-g="'+g+'"><h2 class="tgh">'+title+'</h2>'+order.map(function(u){
+      return '<button class="tuh" data-act="open-unit" data-id="'+esc(u.id)+'" style="--uc:'+unitColor(u)+'">'+crest(u,20)+'<b>'+esc(u.name)+'</b><i>'+by[u.id].length+'</i></button>'+by[u.id].map(function(x){ return tRow(x); }).join('');
+    }).join('')+'</section>';
+  };
+  if(now2.length) h+=grp('Heute',late.length?'late':'today',now2);
+  h+=grp(now2.length?'Diese Woche':'Diese Woche','week',week);
+  if(!now2.length&&!week.length) h+='<section class="panel" data-g="week"><p class="hint" style="padding:16px">'+(funOn()?esc(CALML[dayIdx()%CALML.length]):'Nichts fällig. Alles im grünen Bereich.')+'</p></section>';
+  if(dm.length) h+='<section class="panel tgrp" data-g="dmg"><h2 class="tgh">Offene Schäden</h2>'+dm.slice(0,8).map(function(e){ var u=unitById(e.unit), hn=e.house?houseOf(u,e.house):''; return '<div class="trow dmg'+(e.sev==='Hoch'?' hi':'')+'"><span class="tico">'+svg(ICON.damage,19)+'</span><button class="dmain" data-act="open-entry" data-id="'+esc(e.id)+'"><b>'+esc(e.title)+'</b><small>'+esc([e.sev==='Hoch'?'Dringend':'',S.units.length>1&&u?u.name:'',hn,e.area,e.status||'Gemeldet'].filter(Boolean).join(' · '))+'</small></button>'+checkBtn(e,false)+'</div>'; }).join('')+'</section>';
+  h+=monthCloseCard();
+  if(later.length) h+=grp('Demnächst','later',later.slice(0,S.allLater?20:4))+(later.length>4?'<div class="maphide"><button class="linkbtn" data-act="later-all">'+(S.allLater?'Weniger anzeigen':'Alle '+Math.min(later.length,20)+' anzeigen')+'</button></div>':'');
+  S.homeNote=true; var bn=modeNote(); S.homeNote=false;
+  if(bn) h+=bn;
+  h+=mapHidden()?'':mapPanel()+'<div class="maphide"><button class="linkbtn" data-act="map-toggle">Karte ausblenden</button></div>';
+  if(funOn()) h+=spruchCard();
+  h+=backupFooter();
+  if(mapHidden()) h+='<div class="maphide"><button class="linkbtn" data-act="map-toggle">Karte der Liegenschaften zeigen</button></div>';
+  return h;
+}
+function tRow(x){
+  var e=x.e, k=e.kind, hn=e.house?houseOf(x.u,e.house):'', sub=[];
+  sub.push(x.n<0?'seit '+(-x.n)+(x.n===-1?' Tag':' Tagen')+' fällig':x.n===0?'heute'+(e.time?' · '+e.time+' Uhr':''):fmtDate(x.d).slice(0,6)+' · '+relShort(x.n));
+  if(k==='contract') sub.push('Vertrag läuft ab'); else if(k==='asset') sub.push('Wartung'); else if(k==='appointment') sub.push('Termin');
+  if(hn) sub.push(hn); if(k==='task'&&STEP[e.repeat]) sub.push(e.repeat.toLowerCase());
+  return '<div class="trow'+(x.n<0?' late':'')+'">'+(k==='task'?checkBtn(e,false):'<span class="tico">'+svg(ICON[k]||ICON.task,18)+'</span>')+'<button class="dmain" data-act="open-entry" data-id="'+esc(e.id)+'"><b>'+esc(e.title)+'</b><small>'+esc(sub.join(' · '))+'</small></button></div>';
+}
+function todayView(){""")
+rep("  else if(a==='utab'){","  else if(a==='wx-open'){ var wc=weatherCard(); if(wc) sheet('Wetter',wc); }\n  else if(a==='utab'){")
+# ===== Neubau der übrigen Bildschirme =====
+# Objekte
+rep("function unitsView(){\n","function unitsView(){\n  if(APP_NEU) return unitsNeu();\n")
+rep("function unitsView(){",r"""function unitsNeu(){
+  var h='<header class="phead"><h1>Objekte</h1><button class="btn small" data-act="new-unit">+ Neu</button></header>'+
+    (repHiddenCount()?'<div class="mapnote"><span class="hint">Vertretung ist ausgeblendet ('+repHiddenCount()+').</span><button class="btn small" data-act="rep-show">Wieder anzeigen</button></div>':'');
+  if(S.uf==='rep'&&!S.units.some(isRep)) S.uf='';
+  if(!S.units.length) return h+'<div class="empty"><p>Noch keine Liegenschaft erfasst.</p><div class="actions"><button class="btn primary" data-act="new-unit">Erste STWG anlegen</button><button class="btn" data-act="load-example">Beispiel ansehen</button></div></div>';
+  if(S.units.some(isRep)) h+='<div class="chiprow">'+[['','Alle'],['mine','Meine'],['rep','Vertretung']].map(function(f){ return '<button class="chipb'+((S.uf||'')===f[0]?' on':'')+'" data-act="ufilter" data-id="'+f[0]+'">'+f[1]+'</button>'; }).join('')+'<button class="chipb ghost" data-act="rep-hide">Vertretung ausblenden</button></div>';
+  h+='<div class="ulist">';
+  S.units.slice().sort(function(a,b){ return String(a.name).localeCompare(String(b.name),'de'); }).filter(function(u){ return !S.uf||(S.uf==='rep'?isRep(u):!isRep(u)); }).forEach(function(u){
+    var due=dueItems(u.id), late=due.filter(function(x){ return x.n<0; }).length, td=due.filter(function(x){ return x.n===0; }).length, wk=due.filter(function(x){ return x.n>0&&x.n<=7; }).length, dm=openDamages(u.id).length;
+    var st=[]; if(late) st.push('<span class="sb">'+late+' überfällig</span>'); if(dm) st.push('<span class="sw">'+dm+(dm===1?' Schaden':' Schäden')+'</span>'); if(td) st.push('<span>'+td+' heute</span>'); if(wk) st.push('<span>'+wk+' diese Woche</span>');
+    if(!st.length) st.push('<span class="sg">Alles im Griff</span>');
+    h+='<div class="ucard" style="--uc:'+unitColor(u)+'"><button class="ucm" data-act="open-unit" data-id="'+esc(u.id)+'">'+crest(u,42)+'<span class="uct"><b>'+esc(u.name)+(isRep(u)?' <em class="vtag">Vertretung</em>':'')+'</b><small>'+esc([u.addr,(u.houses&&u.houses.length)?u.houses.map(function(x){ return x.name; }).join(', '):''].filter(Boolean).join(' · '))+'</small><span class="ucs">'+st.join('')+'</span></span><i class="chev" aria-hidden="true">›</i></button>'+cleanBtn(u)+'</div>';
+  });
+  return h+'</div>';
+}
+function unitsView(){""")
+# Suche
+rep("function searchView(){\n","function searchView(){\n  if(APP_NEU) return '<header class=\"phead\"><h1>Suche</h1></header><div class=\"sbox\">'+svg(ICON.search,20)+'<input class=\"search\" id=\"q\" type=\"search\" autocomplete=\"off\" placeholder=\"Name, Firma, Anlage, Schaden …\" aria-label=\"Suchbegriff\" value=\"'+esc(S.q||'')+'\"></div><div id=\"qres\" class=\"qres\">'+searchResults()+'</div>';\n")
+rep("""  return '<p class="hint">'+res.length+(res.length===1?' Treffer':' Treffer')+(res.length>60?', die ersten 60 werden angezeigt':'')+'</p><div class="list">'+res.slice(0,60).map(function(e){ return entryHTML(e,true); }).join('')+'</div>';""",
+"""  if(APP_NEU){ var gk={}, ord=[]; res.slice(0,60).forEach(function(e){ if(!gk[e.kind]){ gk[e.kind]=[]; ord.push(e.kind); } gk[e.kind].push(e); });
+    return '<p class="hint">'+res.length+' Treffer'+(res.length>60?', die ersten 60 werden angezeigt':'')+'</p>'+ord.map(function(k){ return '<div class="grp">'+esc(KINDS[k].label)+' · '+gk[k].length+'</div><div class="list">'+gk[k].map(function(e){ return entryHTML(e,true); }).join('')+'</div>'; }).join(''); }
+  return '<p class="hint">'+res.length+(res.length===1?' Treffer':' Treffer')+(res.length>60?', die ersten 60 werden angezeigt':'')+'</p><div class="list">'+res.slice(0,60).map(function(e){ return entryHTML(e,true); }).join('')+'</div>';""")
+# Kalender: ruhiger Kopf und Vorschau der nächsten 14 Tage
+rep("""  var h='<header class="top"><div><h1>Kalender</h1><p class="sub">Termine, Fälligkeiten, Wartungen und Vertragsenden</p></div>'+""",
+"""  var h='<header class="top"><div><h1>Kalender</h1>'+(APP_NEU?'':'<p class="sub">Termine, Fälligkeiten, Wartungen und Vertragsenden</p>')+'</div>'+""")
+rep("""  return h+'</section>';
+}
+function calGoto(s){""","""  h+='</section>';
+  if(APP_NEU){
+    var days=[], t0=new Date(); t0.setHours(0,0,0,0);
+    for(var j=1;j<=14;j++){ var dd=new Date(t0.getTime()+j*864e5), ss=ymd(dd); if(ss!==c.sel&&(map[ss]||[]).length) days.push([dd,map[ss]]); }
+    if(days.length) h+='<section class="panel agenda"><h2 class="tgh">Die nächsten 14 Tage</h2>'+days.map(function(d){ var dt=d[0];
+      return '<div class="agd"><button class="agdt" data-act="cal-day" data-d="'+ymd(dt)+'"><b>'+dt.getDate()+'</b><span>'+WDL[dt.getDay()].slice(0,2)+'</span></button><div class="agl">'+d[1].map(function(x){
+        return '<button class="agi" data-act="cal-item" data-id="'+esc(x.e.id)+'" style="--uc:'+unitColor(x.u)+'"><b>'+(x.k==='appointment'&&x.e.time?esc(x.e.time)+' · ':'')+esc(x.e.title)+'</b><small>'+KLAB[x.k]+' · '+esc(x.u.name)+'</small></button>'; }).join('')+'</div></div>'; }).join('')+'</section>';
+  }
+  return h;
+}
+function calGoto(s){""")
+s=s.replace('<button class="btn small ghost" data-act="m-close">Schliessen</button>','<button class="btn small ghost xbtn" data-act="m-close" aria-label="Schliessen">'+"'+svg(IC2.x||'<path d=\"M6 6l12 12M18 6L6 18\"/>',22)+'"+'</button>')
+rep("var r=document.documentElement, nd=ndOn(), t=lookGet('theme',''),","if(APP_NEU){ try{ if(!localStorage.getItem('stwg-lookv2')){ localStorage.removeItem('stwg-theme'); localStorage.setItem('stwg-lookv2','1'); } }catch(e){} }\n  var r=document.documentElement, nd=ndOn(), t=lookGet('theme',APP_NEU?'light':''),")
 # Manifest und Service Worker
 rep('<link rel="manifest" href="manifest.webmanifest">','<link rel="manifest" href="manifest.webmanifest">')
 s=s.replace("</style><title>","/*ALPCSS*/</style><title>",1)
