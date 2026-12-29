@@ -32,7 +32,7 @@ Wer schon eingerichtet hat und nur das neue Skript braucht: direkt zu **Teil E**
 5. Die **Web-App-URL** kopieren (beginnt mit `https://script.google.com/macros/s/…/exec`).
 
 ## 4. In der App testen
-1. In der App ganz unten auf der Startseite auf **Bexio** tippen.
+1. In der App auf der Startseite ganz unten **Mehr → Google & Bexio** tippen.
 2. Web-App-URL und Passwort eintragen, **Verbindung testen**.
 3. Ergebnis:
    - «Google: verbunden» → die App kann mit Google sprechen.
@@ -73,8 +73,8 @@ Was in Bexio bezahlt, teilbezahlt oder storniert ist, wird in der App übernomme
 - Die App sichert danach einmal am Tag automatisch (beim Öffnen), mit allen Fotos.
   Fotos werden nur einmal hochgeladen, danach nur noch die neuen.
 - Die letzten 60 Tagesstände bleiben erhalten, ältere landen im Drive-Papierkorb.
-- Unten auf der Startseite **Google Drive**: letzte Sicherung sehen, **Jetzt sichern**,
-  oder **Wiederherstellen …** (z. B. auf einem neuen Handy: zuerst unter «Bexio» URL und
+- **Mehr → Google Drive**: letzte Sicherung sehen, **Jetzt sichern**,
+  oder **Wiederherstellen …** (z. B. auf einem neuen Handy: zuerst unter **Mehr → Google & Bexio** URL und
   Passwort eintragen, dann wiederherstellen).
 
 ## Sicherheit
