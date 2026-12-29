@@ -342,3 +342,6 @@ html.alp #modal .hrt td{vertical-align:middle}
 html.alp #modal .hrt td+td{white-space:nowrap;text-align:right}
 html.alp #app .panel .row .when{flex:none;width:72px;font-size:13px}
 html.alp #modal .hrt td:first-child{width:100%}
+/* Blätter: Inhalt nie zusammendrücken, damit alles scrollbar bleibt */
+html.alp #modal .sheet>*{flex-shrink:0}
+html.alp #modal .moregrid{flex:none}
