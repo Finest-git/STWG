@@ -84,6 +84,17 @@ html.nd body.printing #report .iv-pay{border-top-color:var(--acc)}
 .lkb{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--surface);font-weight:700;font-size:14.5px;cursor:pointer}
 .lkb.on{border:2px solid var(--pri);background:var(--pri-soft)}
 .lksw{width:18px;height:18px;border-radius:50%;display:inline-block}
+/* Willkommen (v57) */
+.welcome{display:flex;flex-direction:column;gap:12px}
+.welcome>h2{margin:4px 0 0;font-size:24px}.wlead{margin:0;color:var(--muted);line-height:1.5}
+.ws{display:flex;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow)}
+.wsn{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--pri);color:var(--pri-ink)}
+.wsb{min-width:0;flex:1}.wsb h3{margin:3px 0 6px;font-size:16px;display:flex;align-items:center;gap:7px}.wsb h3 svg{color:var(--pri);flex:none}
+.wsb p{margin:0 0 8px;line-height:1.5;font-size:14.5px}.wsb .actions{margin:4px 0 0}
+.ws-ol{margin:0 0 4px;padding-left:20px;line-height:1.55;font-size:14.5px}.ws-ol li{margin:2px 0}
+.ws-ok{display:flex;align-items:center;gap:6px;color:var(--good);font-weight:700}
+.wfoot{margin:2px 4px;color:var(--muted);font-size:14px}
+.modal .welcome .ws{box-shadow:none}
 /* Ruhigere Optik (v54) */
 html.nd .stats .stat[data-act]{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s}
 html.nd .stats .stat[data-act]:active{transform:scale(.96)}
@@ -484,7 +495,7 @@ details.ivs{border:1px solid var(--line);border-radius:12px;padding:8px 12px}det
 'use strict';
 
 /* Versionsnummer: bei jedem Hochladen um 1 erhöhen, dann siehst du unten in der App, ob das Update angekommen ist. */
-var APPV='56';
+var APPV='57';
 
 /* ---------- Hilfsfunktionen ---------- */
 var $ = function(s, r){ return (r||document).querySelector(s); };
@@ -2009,7 +2020,44 @@ function openMore(){
     g('Sicherung',[b('backup-save','save','Jetzt sichern','teilen oder speichern'),b('backup-file','file','Als Datei','in Downloads'),b('backup-load','open','Sicherung laden',''),b('gd-open','cloud','Google Drive',gl?'zuletzt '+new Date(gl).toLocaleDateString('de-CH'):(bxCfg().url?'noch nie':'einrichten'))])+
     g('Auswertungen',[b('month-open','log','Monatsrapport','Stunden, Material, PDF'),b('cost-open','coin','Kosten','pro Liegenschaft'),b('report-pdf','print','Gesamtbericht','als PDF'),b('done-open','done','Erledigt','was gemacht wurde')])+
     g('Kalender',[b('ics-all','appointment','Wartungen & Verträge','in den Handy-Kalender'),b('backup-ics','bell','Freitags-Erinnerung','zum Sichern')])+
-    g('Einstellungen',[b('look-open','palette','Design','Farben, hell/dunkel'),b('bx-open','link','Google &amp; Bexio','Verbindung'),b('fun-toggle','chat','Sprüche',funOn()?'sind an':'sind aus')]));
+    g('Einstellungen',[b('look-open','palette','Design','Farben, hell/dunkel'),b('bx-open','link','Google &amp; Bexio','Verbindung'),b('fun-toggle','chat','Sprüche',funOn()?'sind an':'sind aus'),b('welcome-open','today','Erste Schritte','Hilfe zum Start')]));
+}
+/* Willkommen / Erste Schritte */
+var BIP=null;
+window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); BIP=e; });
+window.addEventListener('appinstalled',function(){ BIP=null; toast('App installiert. Du findest sie jetzt auf dem Startbildschirm.'); });
+function isStandalone(){ try{ return matchMedia('(display-mode: standalone)').matches || navigator.standalone===true; }catch(e){ return false; } }
+function installHTML(){
+  if(isStandalone()) return '<p class="ws-ok">'+svg(IC2.done,18)+'Erledigt: Die App ist auf dem Startbildschirm.</p>';
+  var ua=navigator.userAgent||'', ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  if(BIP) return '<p>Dann startet sie wie eine normale App, ohne Browserleiste, und funktioniert auch ohne Internet.</p><div class="actions"><button class="btn" data-act="pwa-install">App installieren</button></div>';
+  if(ios) return '<p>Dann startet sie wie eine normale App und funktioniert auch ohne Internet.</p><ol class="ws-ol"><li>In <b>Safari</b> unten auf <b>Teilen</b> tippen (Viereck mit Pfeil nach oben).</li><li><b>Zum Home-Bildschirm</b> wählen und <b>Hinzufügen</b>.</li></ol>';
+  return '<p>Dann startet sie wie eine normale App und funktioniert auch ohne Internet.</p><ol class="ws-ol"><li>Im Browser oben rechts auf <b>⋮</b> tippen.</li><li><b>App installieren</b> oder <b>Zum Startbildschirm hinzufügen</b> wählen.</li></ol>';
+}
+function welcomeHTML(inSheet){
+  var step=function(n,ic,t,body){ return '<div class="ws"><span class="wsn">'+n+'</span><div class="wsb"><h3>'+svg(ic,18)+t+'</h3>'+body+'</div></div>'; };
+  var has=S.units.length>0, ex=S.units.some(function(u){ return /^Beispiel: /.test(u.name); });
+  return '<section class="welcome">'+(inSheet?'':'<h2>Willkommen</h2><p class="wlead">Hier hast du alles für deine Liegenschaften an einem Ort: Aufgaben und Wartungen, Schäden mit Fotos, Notfallnummern, Schlüssel, Zählerstände, Arbeitsrapport und Rechnungen.</p>')+
+    step(1,ICON.unit,'Ausprobieren oder gleich loslegen',
+      '<p>Mit dem <b>Beispiel</b> siehst du sofort, wie alles aussieht. Du kannst es später mit einem Tipp wieder entfernen.</p>'+
+      '<div class="actions">'+(ex?'<button class="btn" data-act="ex-remove">Beispiel entfernen</button>':'<button class="btn'+(has?'':' primary')+'" data-act="load-example">Beispiel ansehen</button>')+'<button class="btn" data-act="new-unit">Eigene Liegenschaft anlegen</button></div>')+
+    step(2,ICON.today,'Zum Startbildschirm hinzufügen',installHTML())+
+    step(3,IC2.save,'Regelmässig sichern',
+      '<p>Deine Daten liegen <b>nur auf diesem Handy</b>, nicht im Internet. Geht das Handy verloren oder löschst du die App, sind sie ohne Sicherung weg.</p>'+
+      '<ul class="ws-ol"><li><b>Mehr → Jetzt sichern</b> erstellt eine Datei, die du in deine Dateien, eine Mail oder deine Cloud legst.</li><li>Automatisch jeden Tag: <b>Mehr → Google Drive</b> (einmalig einrichten, ca. 10 Minuten am PC).</li></ul>')+
+    '<p class="wfoot">Neues Handy und schon eine Sicherung? <button class="linkbtn" data-act="backup-load">Sicherung laden</button></p>'+
+    (inSheet?'':'')+'</section>';
+}
+function openWelcome(){ sheet('Erste Schritte',welcomeHTML(true)); }
+async function removeExample(){
+  var ex=S.units.filter(function(u){ return /^Beispiel: /.test(u.name); }); if(!ex.length) return;
+  if(!confirm('Beispiel entfernen?\n\nDie '+ex.length+' Beispiel-Liegenschaften und alle ihre Einträge werden gelöscht. Deine eigenen Liegenschaften bleiben.')) return;
+  var ids={}; ex.forEach(function(u){ ids[u.id]=1; });
+  var en=S.entries.filter(function(e){ return ids[e.unit]; });
+  for(var i=0;i<en.length;i++){ (en[i].photos||[]).forEach(function(p){ dropPhoto(p.o); if(p.e) dropPhoto(p.e); }); await delDoc('entries',en[i].id); }
+  var tm=tmrGet(); if(tm&&ids[tm.unit]) tmrSet(null);
+  for(var k=0;k<ex.length;k++) await delDoc('units',ex[k].id);
+  closeForm(false); S.unitId=null; S.sec=null; render(); toast('Beispiel entfernt.');
 }
 function backupFooter(){
   var last=0; try{ last=+localStorage.getItem(LASTBK)||0; }catch(e){}
@@ -2073,9 +2121,7 @@ function todayView(){
     (S.units.length?'<button class="btn primary" data-act="quick">+ Erfassen</button>':'')+'</header></div>'+(S.units.length?'<div class="qrow nd-only">'+qr('quick-photo','','cam','Schaden-Foto')+qr('quick-receipt','','rec','Quittung')+qr('quick-k','invoice','inv','Rechnung')+qr('quick-k','log','log','Rapport')+'</div>':'')+(S.units.length?'<div class="actions classic-only" style="margin:-4px 0 12px"><button class="btn" data-act="quick-photo">Schaden fotografieren</button><button class="btn" data-act="quick-receipt">Quittung fotografieren</button></div>':'')+modeNote();
   if(S.err) h+='<div class="note">Die Daten konnten nicht gelesen werden ('+esc(S.err)+'). Bitte Seite neu laden.</div>';
   if(!S.units.length){
-    return h+'<div class="empty"><h2>Willkommen</h2>'+
-      '<p>Leg deine erste Liegenschaft an. Danach hast du alles an einem Ort: wiederkehrende Arbeiten, Wartungen, Schäden mit Fotos, Notfallnummern, Schlüssel, Zählerstände und deinen Arbeitsrapport.</p>'+
-      '<div class="actions"><button class="btn primary" data-act="new-unit">Erste STWG anlegen</button><button class="btn" data-act="load-example">Beispiel ansehen</button></div></div>'+backupFooter();
+    return h+welcomeHTML(false)+backupFooter();
   }
   var all=dueItems(), late=all.filter(function(x){ return x.n<0; }), tod=all.filter(function(x){ return x.n===0; }),
       week=all.filter(function(x){ return x.n>0&&x.n<=7; }), later=all.filter(function(x){ return x.n>7; }), dm=openDamages();
@@ -2948,6 +2994,9 @@ document.addEventListener('click',function(ev){
   else if(a==='rd-list-save') rdListSave();
   else if(a==='done-open') doneSheet();
   else if(a==='pdf-entry'){ var pe=entryById(id); if(pe) printHtml(pe.kind==='key'?keyPdf(pe):damagePdf(pe)); }
+  else if(a==='pwa-install'){ if(BIP){ var bp=BIP; BIP=null; bp.prompt(); bp.userChoice.then(function(){ render(); }); } }
+  else if(a==='welcome-open') openWelcome();
+  else if(a==='ex-remove') removeExample().catch(function(){ toast('Beispiel konnte nicht entfernt werden.'); });
   else if(a==='load-example') loadExample().catch(function(){ toast('Beispiel konnte nicht geladen werden.'); });
   else if(a==='tmr-start') tmrStart(id);
   else if(a==='map-toggle'){ try{ localStorage.setItem('stwg-map-hide',mapHidden()?'':'1'); }catch(e){} render(); }
