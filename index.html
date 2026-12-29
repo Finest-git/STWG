@@ -484,7 +484,7 @@ details.ivs{border:1px solid var(--line);border-radius:12px;padding:8px 12px}det
 'use strict';
 
 /* Versionsnummer: bei jedem Hochladen um 1 erhöhen, dann siehst du unten in der App, ob das Update angekommen ist. */
-var APPV='55';
+var APPV='56';
 
 /* ---------- Hilfsfunktionen ---------- */
 var $ = function(s, r){ return (r||document).querySelector(s); };
@@ -886,7 +886,10 @@ async function driveBackup(silent){
 function gdAuto(){ if(gdDue()) driveBackup(true); }
 function openDrive(){
   var last=gdLast(), err=''; try{ err=localStorage.getItem(GDE)||''; }catch(e){}
-  if(!bxCfg().url){ sheet('Google-Drive-Sicherung','<p class="hint">Dafür braucht es zuerst die Verbindung zum Google-Skript (unten auf der Startseite «Bexio»).</p>'); return; }
+  if(!bxCfg().url){ sheet('Google-Drive-Sicherung','<p class="hint">Die App kann alle Daten und Fotos einmal am Tag automatisch in <b>dein eigenes Google Drive</b> sichern. Dafür richtest du einmalig ein kleines Google-Skript ein, ca. 10 Minuten am PC. Bexio braucht es dafür nicht.</p>'+
+    '<p class="hint">Schritt für Schritt: Anleitung <a href="https://github.com/Finest-git/STWG/blob/main/bexio/SICHERUNG.md" target="_blank" rel="noopener"><b>«Sicherung ohne Bexio»</b></a> (öffnet GitHub).</p>'+
+    '<div class="actions"><button class="btn primary" data-act="bx-open">Google-Skript verbinden</button></div>'+
+    '<p class="hint">Ohne Google geht es auch: <b>Mehr → Jetzt sichern</b> erstellt eine Sicherungsdatei zum Speichern oder Teilen.</p>'); return; }
   sheet('Google-Drive-Sicherung','<p class="hint">Die App sichert einmal am Tag automatisch alle Daten und Fotos in deinen Google-Drive-Ordner <b>«STWG Sicherung»</b>. Die letzten 60 Tage bleiben erhalten.</p>'+
     '<div class="note'+(err?'':' bxok')+'">Letzte Sicherung: <b>'+(last?fmtDate(ymd(new Date(last)))+' '+new Date(last).toLocaleTimeString('de-CH',{hour:'2-digit',minute:'2-digit'}):'noch nie')+'</b>'+(err?'<br>Letzter Fehler: '+esc(err):'')+'</div>'+
     '<div class="actions"><button class="btn primary" data-act="gd-save">Jetzt sichern</button><button class="btn" data-act="gd-list">Wiederherstellen …</button></div><div id="gd-out" class="hint" aria-live="polite"></div>');
@@ -1338,7 +1341,7 @@ applyLook();
 function bxCfg(){ try{ return JSON.parse(localStorage.getItem('stwg-bexio')||'{}'); }catch(e){ return {}; } }
 function openBexio(){
   var c=bxCfg();
-  sheet('Bexio-Verbindung','<p class="hint">Die App spricht über deinen eigenen Zwischendienst (Google Apps Script) mit Bexio. Die Anleitung findest du im GitHub-Projekt unter <b>bexio/ANLEITUNG.md</b>.</p>'+
+  sheet('Google-Skript verbinden','<p class="hint">Die App spricht über dein eigenes Google-Skript mit Google Drive (Sicherung) und, falls eingerichtet, mit Bexio. Anleitungen: <a href="https://github.com/Finest-git/STWG/blob/main/bexio/SICHERUNG.md" target="_blank" rel="noopener"><b>nur Sicherung</b></a> · <a href="https://github.com/Finest-git/STWG/blob/main/bexio/ANLEITUNG.md" target="_blank" rel="noopener"><b>mit Bexio</b></a></p>'+
     '<div class="fields"><div class="fld full"><label for="bx-url">Web-App-URL</label><input id="bx-url" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(c.url||'')+'"></div>'+
     '<div class="fld full"><label for="bx-pw">Passwort (APP_PASSWORT)</label><input id="bx-pw" type="password" autocomplete="off" value="'+esc(c.pw||'')+'"></div></div>'+
     '<div class="actions"><button class="btn primary" data-act="bx-test">Speichern &amp; Verbindung testen</button></div><div id="bx-res" class="hint" aria-live="polite"></div>'+
@@ -1368,7 +1371,7 @@ function bxSync(silent){
   }).catch(function(err){ BXSYNC=0; if(!silent) toast('Bexio-Abgleich: '+bxErr(err)); });
 }
 function bxCall(action,data){
-  var c=bxCfg(); if(!c.url||!c.pw) return Promise.reject(new Error('Bexio ist noch nicht eingerichtet (unten auf der Startseite «Bexio»).'));
+  var c=bxCfg(); if(!c.url||!c.pw) return Promise.reject(new Error('Das Google-Skript ist noch nicht verbunden (Mehr → Google & Bexio).'));
   return fetch(c.url,{method:'POST',body:JSON.stringify({pw:c.pw,action:action,data:data||{}})})
     .then(function(r){ return r.json(); },function(){ throw new Error('Keine Verbindung zu Google. Bist du online?'); })
     .then(function(d){ if(!d||!d.ok) throw new Error(d&&d.error||'Unbekannter Fehler'); return d; });
@@ -1459,7 +1462,7 @@ function bexioTest(){
   out.textContent='Teste Verbindung …';
   fetch(url,{method:'POST',body:JSON.stringify({pw:pw,action:'ping'})}).then(function(r){ return r.json(); }).then(function(d){
     if(!d.ok){ out.innerHTML='<b>Google: verbunden</b>, aber: '+esc(d.error||'Fehler'); return; }
-    out.innerHTML='<b>Google: verbunden ✓</b>'+(d.version?' (Skript-Version '+esc(d.version)+')':' (Skript-Testversion)')+'<br><b>Bexio: '+(d.bexio==='ok'?'verbunden ✓':esc(d.bexio))+'</b>'+(d.konten&&d.konten.length?'<br>Ertragskonten:<br>'+d.konten.map(esc).join('<br>'):'');
+    out.innerHTML='<b>Google: verbunden ✓</b>'+(d.version?' (Skript-Version '+esc(d.version)+')':' (Skript-Testversion)')+'<br><b>Bexio: '+(d.bexio==='ok'?'verbunden ✓':esc(d.bexio))+'</b>'+(d.bexio==='ok'?'':'<br>Für die Google-Drive-Sicherung ist das kein Problem.')+(d.konten&&d.konten.length?'<br>Ertragskonten:<br>'+d.konten.map(esc).join('<br>'):'');
   }).catch(function(){ out.innerHTML='<b>Keine Verbindung zu Google.</b> Prüfe die URL, ob «Zugriff: Jeder» gewählt ist und ob du online bist.'; });
 }
 function funOn(){ try{ return localStorage.getItem('stwg-fun')!=='0'; }catch(e){ return true; } }
@@ -2003,10 +2006,10 @@ function openMore(){
   var g=function(t,items){ return '<div class="rp-sec">'+t+'</div><div class="moregrid">'+items.join('')+'</div>'; };
   var gl=gdLast();
   sheet('Mehr',
-    g('Sicherung',[b('backup-save','save','Jetzt sichern','teilen oder speichern'),b('backup-file','file','Als Datei','in Downloads'),b('backup-load','open','Sicherung laden',''),b('gd-open','cloud','Google Drive',gl?'zuletzt '+new Date(gl).toLocaleDateString('de-CH'):(bxCfg().url?'noch nie':'zuerst Bexio verbinden'))])+
+    g('Sicherung',[b('backup-save','save','Jetzt sichern','teilen oder speichern'),b('backup-file','file','Als Datei','in Downloads'),b('backup-load','open','Sicherung laden',''),b('gd-open','cloud','Google Drive',gl?'zuletzt '+new Date(gl).toLocaleDateString('de-CH'):(bxCfg().url?'noch nie':'einrichten'))])+
     g('Auswertungen',[b('month-open','log','Monatsrapport','Stunden, Material, PDF'),b('cost-open','coin','Kosten','pro Liegenschaft'),b('report-pdf','print','Gesamtbericht','als PDF'),b('done-open','done','Erledigt','was gemacht wurde')])+
     g('Kalender',[b('ics-all','appointment','Wartungen & Verträge','in den Handy-Kalender'),b('backup-ics','bell','Freitags-Erinnerung','zum Sichern')])+
-    g('Einstellungen',[b('look-open','palette','Design','Farben, hell/dunkel'),b('bx-open','link','Bexio','Verbindung'),b('fun-toggle','chat','Sprüche',funOn()?'sind an':'sind aus')]));
+    g('Einstellungen',[b('look-open','palette','Design','Farben, hell/dunkel'),b('bx-open','link','Google &amp; Bexio','Verbindung'),b('fun-toggle','chat','Sprüche',funOn()?'sind an':'sind aus')]));
 }
 function backupFooter(){
   var last=0; try{ last=+localStorage.getItem(LASTBK)||0; }catch(e){}
